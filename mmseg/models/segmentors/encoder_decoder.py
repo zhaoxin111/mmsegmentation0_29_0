@@ -2,6 +2,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import warnings
 
 from mmseg.core import add_prefix
 from mmseg.ops import resize
@@ -27,7 +28,8 @@ class EncoderDecoder(BaseSegmentor):
                  train_cfg=None,
                  test_cfg=None,
                  pretrained=None,
-                 init_cfg=None):
+                 init_cfg=None,
+                 resize_mode='bilinear'):
         super(EncoderDecoder, self).__init__(init_cfg)
         if pretrained is not None:
             assert backbone.get('pretrained') is None, \
@@ -41,6 +43,7 @@ class EncoderDecoder(BaseSegmentor):
 
         self.train_cfg = train_cfg
         self.test_cfg = test_cfg
+        self.resize_mode = resize_mode
 
         assert self.with_decode_head
 
@@ -76,7 +79,7 @@ class EncoderDecoder(BaseSegmentor):
         out = resize(
             input=out,
             size=img.shape[2:],
-            mode='bilinear',
+            mode=self.resize_mode,
             align_corners=self.align_corners)
         return out
 
@@ -205,6 +208,7 @@ class EncoderDecoder(BaseSegmentor):
         """Inference with full image."""
 
         seg_logit = self.encode_decode(img, img_meta)
+
         if rescale:
             # support dynamic shape for onnx
             if torch.onnx.is_in_onnx_export():
@@ -246,6 +250,8 @@ class EncoderDecoder(BaseSegmentor):
             seg_logit = self.slide_inference(img, img_meta, rescale)
         else:
             seg_logit = self.whole_inference(img, img_meta, rescale)
+        if torch.onnx.is_in_onnx_export():
+            return seg_logit
         if self.out_channels == 1:
             output = F.sigmoid(seg_logit)
         else:
@@ -264,6 +270,8 @@ class EncoderDecoder(BaseSegmentor):
     def simple_test(self, img, img_meta, rescale=True):
         """Simple test with single image."""
         seg_logit = self.inference(img, img_meta, rescale)
+        if torch.onnx.is_in_onnx_export():
+            return seg_logit
         if self.out_channels == 1:
             seg_pred = (seg_logit >
                         self.decode_head.threshold).to(seg_logit).squeeze(1)
@@ -277,6 +285,26 @@ class EncoderDecoder(BaseSegmentor):
         # unravel batch dim
         seg_pred = list(seg_pred)
         return seg_pred
+
+    # def simple_test(self, img, img_meta, rescale=True):
+    #     """Simple test with single image."""
+    #     seg_logit = self.inference(img, img_meta, rescale)
+    #     assert self.out_channels == 2
+    #     # if self.out_channels == 1:
+    #     #     seg_pred = (seg_logit >
+    #     #                 self.decode_head.threshold).to(seg_logit).squeeze(1)
+    #     # else:
+    #     #     seg_pred = seg_logit.argmax(dim=1)
+    #     seg_pred = (seg_logit[:, 1, :, :] > 0.1).to(seg_logit).squeeze(1)
+    #     warnings.warn('simple_test is test code !!!!!!!', FutureWarning)
+    #     if torch.onnx.is_in_onnx_export():
+    #         # our inference backend only support 4D output
+    #         seg_pred = seg_pred.unsqueeze(0)
+    #         return seg_pred
+    #     seg_pred = seg_pred.cpu().numpy()
+    #     # unravel batch dim
+    #     seg_pred = list(seg_pred)
+    #     return seg_pred
 
     def aug_test(self, imgs, img_metas, rescale=True):
         """Test with augmentations.

@@ -13,6 +13,7 @@ from mmcv import DictAction
 from mmcv.onnx import register_extra_symbolics
 from mmcv.runner import load_checkpoint
 from torch import nn
+import pdb
 
 from mmseg.apis import show_result_pyplot
 from mmseg.apis.inference import LoadImage
@@ -189,7 +190,7 @@ def pytorch2onnx(model,
                     3: 'width'
                 }
             }
-
+    pdb.set_trace()
     register_extra_symbolics(opset_version)
     with torch.no_grad():
         torch.onnx.export(

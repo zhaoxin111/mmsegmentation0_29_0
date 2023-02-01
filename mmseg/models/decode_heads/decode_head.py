@@ -76,7 +76,8 @@ class BaseDecodeHead(BaseModule, metaclass=ABCMeta):
                  sampler=None,
                  align_corners=False,
                  init_cfg=dict(
-                     type='Normal', std=0.01, override=dict(name='conv_seg'))):
+                     type='Normal', std=0.01, override=dict(name='conv_seg')),
+                 resize_mode='bilinear'):
         super(BaseDecodeHead, self).__init__(init_cfg)
         self._init_inputs(in_channels, in_index, input_transform)
         self.channels = channels
@@ -134,6 +135,7 @@ class BaseDecodeHead(BaseModule, metaclass=ABCMeta):
         else:
             self.dropout = None
         self.fp16_enabled = False
+        self.resize_mode = resize_mode
 
     def extra_repr(self):
         """Extra repr."""
@@ -196,7 +198,7 @@ class BaseDecodeHead(BaseModule, metaclass=ABCMeta):
                 resize(
                     input=x,
                     size=inputs[0].shape[2:],
-                    mode='bilinear',
+                    mode=self.resize_mode,
                     align_corners=self.align_corners) for x in inputs
             ]
             inputs = torch.cat(upsampled_inputs, dim=1)
@@ -264,7 +266,7 @@ class BaseDecodeHead(BaseModule, metaclass=ABCMeta):
         seg_logit = resize(
             input=seg_logit,
             size=seg_label.shape[2:],
-            mode='bilinear',
+            mode=self.resize_mode,
             align_corners=self.align_corners)
         if self.sampler is not None:
             seg_weight = self.sampler.sample(seg_logit, seg_label)

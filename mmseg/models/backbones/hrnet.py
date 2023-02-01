@@ -29,8 +29,10 @@ class HRModule(BaseModule):
                  conv_cfg=None,
                  norm_cfg=dict(type='BN', requires_grad=True),
                  block_init_cfg=None,
-                 init_cfg=None):
+                 init_cfg=None,
+                 resize_mode='bilinear'):
         super(HRModule, self).__init__(init_cfg)
+        self.resize_mode = resize_mode
         self.block_init_cfg = block_init_cfg
         self._check_branches(num_branches, num_blocks, in_channels,
                              num_channels)
@@ -149,7 +151,7 @@ class HRModule(BaseModule):
                             # we set align_corners=False for HRNet
                             Upsample(
                                 scale_factor=2**(j - i),
-                                mode='bilinear',
+                                mode=self.resize_mode,
                                 align_corners=False)))
                 elif j == i:
                     fuse_layer.append(None)
@@ -203,11 +205,16 @@ class HRModule(BaseModule):
                 if i == j:
                     y += x[j]
                 elif j > i:
-                    y = y + resize(
-                        self.fuse_layers[i][j](x[j]),
-                        size=x[i].shape[2:],
-                        mode='bilinear',
-                        align_corners=False)
+                    tmp_out = self.fuse_layers[i][j](x[j])
+                    # if not tmp_out.shape[2:] == x[i].shape[2:]:
+                    if not (tmp_out.shape[2] == x[i].shape[2]
+                            and tmp_out.shape[3] == x[i].shape[3]):
+                        tmp_out = resize(
+                            tmp_out,
+                            size=x[i].shape[2:],
+                            mode=self.resize_mode,
+                            align_corners=False)
+                    y = y + tmp_out
                 else:
                     y += self.fuse_layers[i][j](x[j])
             x_fuse.append(self.relu(y))
@@ -307,9 +314,11 @@ class HRNet(BaseModule):
                  zero_init_residual=False,
                  multiscale_output=True,
                  pretrained=None,
-                 init_cfg=None):
+                 init_cfg=None,
+                 resize_mode='bilinear'):
         super(HRNet, self).__init__(init_cfg)
 
+        self.resize_mode = resize_mode
         self.pretrained = pretrained
         self.zero_init_residual = zero_init_residual
         assert not (init_cfg and pretrained), \
@@ -563,7 +572,8 @@ class HRNet(BaseModule):
                     with_cp=self.with_cp,
                     norm_cfg=self.norm_cfg,
                     conv_cfg=self.conv_cfg,
-                    block_init_cfg=block_init_cfg))
+                    block_init_cfg=block_init_cfg,
+                    resize_mode=self.resize_mode))
 
         return Sequential(*hr_modules), in_channels
 

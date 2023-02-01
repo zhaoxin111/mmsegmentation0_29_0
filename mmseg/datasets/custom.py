@@ -71,6 +71,7 @@ class CustomDataset(Dataset):
         file_client_args (dict): Arguments to instantiate a FileClient.
             See :class:`mmcv.fileio.FileClient` for details.
             Defaults to ``dict(backend='disk')``.
+        ds_txt_file (str): 数据对文件,记录图片与seg mask的想对路径
     """
 
     CLASSES = None
@@ -91,7 +92,8 @@ class CustomDataset(Dataset):
                  classes=None,
                  palette=None,
                  gt_seg_map_loader_cfg=None,
-                 file_client_args=dict(backend='disk')):
+                 file_client_args=dict(backend='disk'),
+                 ds_txt_file=None):
         self.pipeline = Compose(pipeline)
         self.img_dir = img_dir
         self.img_suffix = img_suffix
@@ -118,13 +120,16 @@ class CustomDataset(Dataset):
 
         # join paths if data_root is specified
         if self.data_root is not None:
-            if not osp.isabs(self.img_dir):
-                self.img_dir = osp.join(self.data_root, self.img_dir)
-            if not (self.ann_dir is None or osp.isabs(self.ann_dir)):
-                self.ann_dir = osp.join(self.data_root, self.ann_dir)
-            if not (self.split is None or osp.isabs(self.split)):
-                self.split = osp.join(self.data_root, self.split)
-
+            if ds_txt_file is None:
+                self.ds_txt_file = None
+                if not osp.isabs(self.img_dir):
+                    self.img_dir = osp.join(self.data_root, self.img_dir)
+                if not (self.ann_dir is None or osp.isabs(self.ann_dir)):
+                    self.ann_dir = osp.join(self.data_root, self.ann_dir)
+                if not (self.split is None or osp.isabs(self.split)):
+                    self.split = osp.join(self.data_root, self.split)
+            else:
+                self.ds_txt_file = ds_txt_file
         # load annotations
         self.img_infos = self.load_annotations(self.img_dir, self.img_suffix,
                                                self.ann_dir,
@@ -152,6 +157,19 @@ class CustomDataset(Dataset):
         """
 
         img_infos = []
+        if self.ds_txt_file is not None:
+            with open(self.ds_txt_file, 'r') as f:
+                lines = f.readlines()
+            for line in lines:
+                img_name, seg_name = line.strip().split(' ')
+                img_info = dict(filename=osp.join(self.data_root, img_name))
+                img_info['ann'] = dict(
+                    seg_map=osp.join(self.data_root, seg_name))
+                img_infos.append(img_info)
+            print_log(
+                f'Loaded {len(img_infos)} images', logger=get_root_logger())
+            return img_infos
+
         if split is not None:
             lines = mmcv.list_from_file(
                 split, file_client_args=self.file_client_args)
@@ -193,8 +211,12 @@ class CustomDataset(Dataset):
     def pre_pipeline(self, results):
         """Prepare results dict for pipeline."""
         results['seg_fields'] = []
-        results['img_prefix'] = self.img_dir
-        results['seg_prefix'] = self.ann_dir
+        if self.ds_txt_file is not None:
+            results['img_prefix'] = None
+            results['seg_prefix'] = None
+        else:
+            results['img_prefix'] = self.img_dir
+            results['seg_prefix'] = self.ann_dir
         if self.custom_classes:
             results['label_map'] = self.label_map
 

@@ -5,6 +5,7 @@ import os
 import os.path as osp
 import time
 import warnings
+import cv2
 
 import mmcv
 import torch
@@ -228,6 +229,8 @@ def main():
     model.CLASSES = datasets[0].CLASSES
     # passing checkpoint meta for saving best checkpoint
     meta.update(cfg.checkpoint_config.meta)
+    cv2.setNumThreads(0)
+    cv2.ocl.setUseOpenCL(False)
     train_segmentor(
         model,
         datasets,
