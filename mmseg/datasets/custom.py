@@ -161,6 +161,8 @@ class CustomDataset(Dataset):
             with open(self.ds_txt_file, 'r') as f:
                 lines = f.readlines()
             for line in lines:
+                # import pdb
+                # pdb.set_trace()
                 img_name, seg_name = line.strip().split(' ')
                 img_info = dict(filename=osp.join(self.data_root, img_name))
                 img_info['ann'] = dict(
@@ -211,7 +213,7 @@ class CustomDataset(Dataset):
     def pre_pipeline(self, results):
         """Prepare results dict for pipeline."""
         results['seg_fields'] = []
-        if self.ds_txt_file is not None:
+        if hasattr(self, 'ds_txt_file') and self.ds_txt_file is not None:
             results['img_prefix'] = None
             results['seg_prefix'] = None
         else:

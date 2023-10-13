@@ -5,7 +5,7 @@ from .custom import CustomDataset
 
 @DATASETS.register_module()
 class Person(CustomDataset):
-    """COCO-Stuff dataset.
+    """person dataset.
 
     In segmentation map annotation for COCO-Stuff, Train-IDs of the 10k version
     are from 1 to 171, where 0 is the ignore index, and Train-ID of COCO Stuff

@@ -153,10 +153,12 @@ def gen_aligned_wbs():
     '''
     生成并保存所有矫正后的白板
     '''
-    img_dir = '/home/zhaoxin/datasets/whiteboard/20220330/floor3_zhedang/images'
-    json_dir = '/home/zhaoxin/datasets/whiteboard/20220330/floor3_zhedang/jsons_labelme'
+    # img_dir = '/home/zhaoxin/datasets/whiteboard/20220330/floor3_zhedang/images'
+    # json_dir = '/home/zhaoxin/datasets/whiteboard/20220330/floor3_zhedang/jsons_labelme'
+    img_dir = 'projects/whiteBoardSeg/TXY'
+    json_dir = 'projects/whiteBoardSeg/TXY'
 
-    wb_img_dir = '/home/zhaoxin/datasets/whiteboard/20220330/floor3_zhedang/warped_imgs'
+    wb_img_dir = 'projects/whiteBoardSeg/TXY/warped_imgs'
     mmcv.mkdir_or_exist(wb_img_dir)
 
     img_paths = glob(os.path.join(img_dir, '*'))
@@ -381,9 +383,9 @@ def sh_seamlessClone():
 
 
 if __name__ == "__main__":
-    # gen_aligned_wbs()
+    gen_aligned_wbs()
     # gen_person_instances()
     # gen_mix_wb()
-    gen_img_mask_file()
+    # gen_img_mask_file()
 
     # sh_seamlessClone()

@@ -215,9 +215,59 @@ def merge_masks():
         cv2.imwrite(os.path.join(mask_dir, img_name), mask.astype(np.uint8))
 
 
-# gen_person_det()
-# gen_perosnMask_by_modelScope()
-# vis_pesudo_imgs()
-# gen_perosnMask_by_instance(3)
-merge_masks()
-# gen_img_mask_file()
+def show_seg_result(img,
+                    seg,
+                    opacity=0.5,
+                    palette=[[255, 255, 255], [0, 0, 255]]):
+
+    color_seg = np.zeros((seg.shape[0], seg.shape[1], 3), dtype=np.uint8)
+    for label, color in enumerate(palette):
+        color_seg[seg == label, :] = color
+
+    img = img * (1 - opacity) + color_seg * opacity
+    img = img.astype(np.uint8)
+    return img
+
+
+def refine_person_by_grabcut():
+    from time import time
+    img_path = '/data/zhaoxin_data/dataset/human/human_segmentation/mpii_human_pose_v1/images/000050999.jpg'
+    mask_path = '/data/zhaoxin_data/dataset/human/human_segmentation/mpii_human_pose_v1/pesudo_labels/modelScope_pesudo_mask/instance_results/masks/000050999.png'
+    det_results = mmcv.load(
+        '/data/zhaoxin_data/dataset/human/human_segmentation/mpii_human_pose_v1/pesudo_labels/person_det_result.json'
+    )
+    img = cv2.imread(img_path)
+    mask = cv2.imread(mask_path, 0) * 255
+    h, w = img.shape[:2]
+    mask_all = np.zeros(img.shape[:2], np.uint8)
+
+    # rect = (1, 1, w - 1, h - 1)
+    t1 = time()
+    bboxes = np.asarray(det_results[os.path.basename(img_path)])
+    bboxes = expand_bbox(bboxes, h, w, 2).astype(np.int32)
+    for box in bboxes:
+        mask = np.zeros(img.shape[:2], np.uint8)
+        bgdModel = np.zeros((1, 65), np.float64)
+        fgdModel = np.zeros((1, 65), np.float64)
+        rect = (box[0], box[1], box[2] - box[0], box[3] - box[1])
+        cv2.grabCut(img, mask, rect, bgdModel, fgdModel, 5,
+                    cv2.GC_INIT_WITH_RECT)
+        mask_all = mask_all + mask
+
+    t2 = time()
+    print(t2 - t1)
+    mask2 = np.where((mask == 2) | (mask == 0), 0, 1).astype('uint8')
+    # img = img * mask2[:, :, np.newaxis]
+    img = show_seg_result(img, mask2)
+    cv2.imwrite(
+        f'projects/humanseg/results/grabcut/{os.path.basename(img_path)}', img)
+
+
+if __name__ == "__main__":
+    # gen_person_det()
+    # gen_perosnMask_by_modelScope()
+    # vis_pesudo_imgs()
+    # gen_perosnMask_by_instance(3)
+    # merge_masks()
+    # gen_img_mask_file()
+    refine_person_by_grabcut()

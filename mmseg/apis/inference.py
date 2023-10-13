@@ -53,7 +53,6 @@ class LoadImage:
         Returns:
             dict: ``results`` will be returned containing loaded image.
         """
-
         if isinstance(results['img'], str):
             results['filename'] = results['img']
             results['ori_filename'] = results['img']
@@ -67,7 +66,7 @@ class LoadImage:
         return results
 
 
-def inference_segmentor(model, imgs):
+def inference_segmentor(model, imgs, rescale=True):
     """Inference image(s) with the segmentor.
 
     Args:
@@ -99,7 +98,7 @@ def inference_segmentor(model, imgs):
 
     # forward the model
     with torch.no_grad():
-        result = model(return_loss=False, rescale=True, **data)
+        result = model(return_loss=False, rescale=rescale, **data)
     return result
 
 

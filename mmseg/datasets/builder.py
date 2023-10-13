@@ -161,6 +161,7 @@ def build_dataloader(dataset,
             worker_init_fn=init_fn,
             drop_last=drop_last,
             persistent_workers=persistent_workers,
+            # persistent_workers=False,
             **kwargs)
     else:
         data_loader = DataLoader(

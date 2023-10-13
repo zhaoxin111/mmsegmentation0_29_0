@@ -270,6 +270,7 @@ class FocalLoss(nn.Module):
         if self.use_sigmoid:
             num_classes = pred.size(1)
             if torch.cuda.is_available() and pred.is_cuda:
+                # if False:
                 if target.dim() == 1:
                     one_hot_target = F.one_hot(target, num_classes=num_classes)
                 else:
@@ -285,7 +286,8 @@ class FocalLoss(nn.Module):
                     valid_mask = (target.argmax(dim=1) != ignore_index).view(
                         -1, 1)
                 calculate_loss_func = py_sigmoid_focal_loss
-
+            # update by zhaoxin (若avg_factor为None,那么损失计算式将忽略样本也用于平均loss,导致loss变得近乎消失)
+            avg_factor = valid_mask.sum()
             loss_cls = self.loss_weight * calculate_loss_func(
                 pred,
                 target,

@@ -5,7 +5,7 @@ from .custom import CustomDataset
 
 @DATASETS.register_module()
 class Dyhgq(CustomDataset):
-    """COCO-Stuff dataset.
+    """电压互感器 dataset.
 
     In segmentation map annotation for COCO-Stuff, Train-IDs of the 10k version
     are from 1 to 171, where 0 is the ignore index, and Train-ID of COCO Stuff
@@ -14,7 +14,7 @@ class Dyhgq(CustomDataset):
     10k and 164k versions, respectively. The ``img_suffix`` is fixed to '.jpg',
     and ``seg_map_suffix`` is fixed to '.png'.
     """
-    CLASSES = ('bg', 'dyhgq_dg', 'dyhgq_jyz', 'dyhgq_yx')
+    CLASSES = ('bg', 'dyhgq_dg', 'dyhgq_jyz', 'dyhgq_yx')  # (背景，顶盖，绝缘子，油箱)
 
     PALETTE = [[0, 160, 255], [0, 0, 255], [0, 255, 0], [255, 0, 0]]
 

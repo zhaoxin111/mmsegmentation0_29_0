@@ -26,6 +26,8 @@ def parse_args():
     parser.add_argument('config', help='test config file path')
     parser.add_argument('checkpoint', help='checkpoint file')
     parser.add_argument(
+        '--is_test_quantize', action='store_true', help='是否测试伪量化后的指标')
+    parser.add_argument(
         '--work-dir',
         help=('if specified, the evaluation metric results will be dumped'
               'into the directory as json'))
@@ -219,6 +221,23 @@ def main():
     fp16_cfg = cfg.get('fp16', None)
     if fp16_cfg is not None:
         wrap_fp16_model(model)
+    from mmseg.core.hook.qat_hook import _prepare_qat_model
+    if args.is_test_quantize:
+        qat_hook = None
+        for hook_cfg in cfg.custom_hooks:
+            if hook_cfg.type == 'QuantifyHook':
+                qat_hook = hook_cfg
+                break
+        if qat_hook is None:
+            raise Exception('qat hook is not find')
+        _prepare_qat_model(
+            model=model,
+            input_shape=qat_hook.input_shape,
+            use_syncbn=qat_hook.use_syncbn,
+            asymmetric=qat_hook.asymmetric,
+            per_tensor=qat_hook.per_tensor,
+            disable_requantization_for_cat=qat_hook.
+            disable_requantization_for_cat)
     checkpoint = load_checkpoint(model, args.checkpoint, map_location='cpu')
     if 'CLASSES' in checkpoint.get('meta', {}):
         model.CLASSES = checkpoint['meta']['CLASSES']
@@ -286,6 +305,10 @@ def main():
             cfg.device,
             device_ids=[int(os.environ['LOCAL_RANK'])],
             broadcast_buffers=False)
+        if cfg.model.type == 'EncoderDecoder_occupancy':
+            rescale = False
+        else:
+            rescale = True
         results = multi_gpu_test(
             model,
             data_loader,
@@ -294,7 +317,8 @@ def main():
             False,
             pre_eval=args.eval is not None and not eval_on_format_results,
             format_only=args.format_only or eval_on_format_results,
-            format_args=eval_kwargs)
+            format_args=eval_kwargs,
+            rescale=rescale)
 
     rank, _ = get_dist_info()
     if rank == 0:

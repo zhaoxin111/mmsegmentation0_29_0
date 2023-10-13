@@ -25,7 +25,8 @@ from numba.typed import List
 from out_dwg import cont_class_object_build_v3, cont_class_object_road_v3, cont_class_object_water_v3, cont_class_object_tower_tree_plant_v3, extract_power_line_v5
 
 
-def test_v2_findtower2_big_merge_full_v4(las_file, tif_file, onnx_file, out_file):
+def test_v2_findtower2_big_merge_full_v4(las_file, tif_file, onnx_file,
+                                         out_file):
     pass
 
 
@@ -37,7 +38,8 @@ def hight_neibor_diff_layer(array_input, array_output, next_array):
     '''
     for item in arange(0, array_input.shape[0], 2500):
         # 计算差值
-        tmp_array = next_array[item:item + 2500] - array_input[item:item + 2500]
+        tmp_array = next_array[item:item + 2500] - array_input[item:item +
+                                                               2500]
         array_output[item:item + 2500][tmp_array < -20] = 1
 
 
@@ -45,7 +47,8 @@ def hight_neibor_diff_layer(array_input, array_output, next_array):
 def hight_neibor_diff_layer2(array_input, array_output, next_array):
     # 高程梯度加上分层处理
     for item in arange(0, array_input.shape[0], 2500):
-        tmp_array = next_array[item:item + 2500] - array_input[item:item + 2500]
+        tmp_array = next_array[item:item + 2500] - array_input[item:item +
+                                                               2500]
         array_output[item:item + 2500][tmp_array < -3] = 1
 
 
@@ -56,7 +59,8 @@ def copy_acc(x, y, imgg, imgg1):
 
 
 @jit(nopython=True)
-def Point2plane(xx, yy, zz, a, b, c, d, e, f, mask, height_diff_array_flag, idx_list):
+def Point2plane(xx, yy, zz, a, b, c, d, e, f, mask, height_diff_array_flag,
+                idx_list):
     # item = 0
     # index_list = []
     # index_list_next = []
@@ -77,7 +81,8 @@ def Point2plane(xx, yy, zz, a, b, c, d, e, f, mask, height_diff_array_flag, idx_
 
 
 @jit(nopython=True)
-def Point2planeZz(xx, yy, zz, a, b, c, d, e, f, mask, height_diff_array_flag, idx_list):
+def Point2planeZz(xx, yy, zz, a, b, c, d, e, f, mask, height_diff_array_flag,
+                  idx_list):
     # item = 0
     # index_list = []
     # index_list_next = []
@@ -103,7 +108,8 @@ class ONNXModel():
         :param onnx_path:
         """
         # self.onnx_session = onnxruntime.InferenceSession(onnx_path, providers=['TensorrtExecutionProvider', 'CUDAExecutionProvider', 'CPUExecutionProvider'])
-        self.onnx_session = onnxruntime.InferenceSession(onnx_path, providers=['CUDAExecutionProvider'])
+        self.onnx_session = onnxruntime.InferenceSession(
+            onnx_path, providers=['CUDAExecutionProvider'])
         # print(self.onnx_session.get_providers())
         self.input_name = self.get_input_name(self.onnx_session)
         self.output_name = self.get_output_name(self.onnx_session)
@@ -157,7 +163,8 @@ class ONNXModel():
         # scores, boxes = self.onnx_session.run(self.output_name, input_feed={self.input_name: iimage_numpy})
         input_feed = self.get_input_feed(self.input_name, image_numpy)
         # scores, boxes = self.onnx_session.run(self.output_name, input_feed=input_feed)
-        results = self.onnx_session.run(self.output_name, input_feed=input_feed)
+        results = self.onnx_session.run(
+            self.output_name, input_feed=input_feed)
         return results  #scores, boxes
 
 
@@ -203,7 +210,13 @@ class Segment2D:
         cv2.multiply(img, stdinv, img)  # inplace
         return img
 
-    def impad(self, img, *, shape=None, padding=None, pad_val=0, padding_mode='constant'):
+    def impad(self,
+              img,
+              *,
+              shape=None,
+              padding=None,
+              pad_val=0,
+              padding_mode='constant'):
         """Pad the given image to a certain shape or pad on all sides with
         specified padding mode and padding value.
 
@@ -256,19 +269,33 @@ class Segment2D:
         elif isinstance(padding, numbers.Number):
             padding = (padding, padding, padding, padding)
         else:
-            raise ValueError('Padding must be a int or a 2, or 4 element tuple.'
-                             f'But received {padding}')
+            raise ValueError(
+                'Padding must be a int or a 2, or 4 element tuple.'
+                f'But received {padding}')
 
         # check padding mode
         assert padding_mode in ['constant', 'edge', 'reflect', 'symmetric']
 
-        border_type = {'constant': cv2.BORDER_CONSTANT, 'edge': cv2.BORDER_REPLICATE, 'reflect': cv2.BORDER_REFLECT_101, 'symmetric': cv2.BORDER_REFLECT}
-        img = cv2.copyMakeBorder(img, padding[1], padding[3], padding[0], padding[2], border_type[padding_mode], value=pad_val)
+        border_type = {
+            'constant': cv2.BORDER_CONSTANT,
+            'edge': cv2.BORDER_REPLICATE,
+            'reflect': cv2.BORDER_REFLECT_101,
+            'symmetric': cv2.BORDER_REFLECT
+        }
+        img = cv2.copyMakeBorder(
+            img,
+            padding[1],
+            padding[3],
+            padding[0],
+            padding[2],
+            border_type[padding_mode],
+            value=pad_val)
 
         return img
 
     def to_numpy(self, tensor):
-        return tensor.detach().cpu().numpy() if tensor.requires_grad else tensor.cpu().numpy()
+        return tensor.detach().cpu().numpy(
+        ) if tensor.requires_grad else tensor.cpu().numpy()
 
     def patch_regular(self, gt, tau, thickness):
         # gt=tifffile.imread(img_path)
@@ -285,18 +312,27 @@ class Segment2D:
             nodes.add(str(p2))
             points.append({str(p1), str(p2)})
             for i in range(0, len(ps) - 1):
-                cv2.line(gt, (int(ps[i, 1]), int(ps[i, 0])), (int(ps[i + 1, 1]), int(ps[i + 1, 0])), 1, thickness=thickness)
+                cv2.line(
+                    gt, (int(ps[i, 1]), int(ps[i, 0])),
+                    (int(ps[i + 1, 1]), int(ps[i + 1, 0])),
+                    1,
+                    thickness=thickness)
         ps = [eval(i) for i in list(nodes)]
         for num in range(len(ps)):
             mindis = float("inf")
             for other in range(len(ps)):
-                if other != num and {str(ps[num]), str(ps[other])} not in points:
+                if other != num and {str(ps[num]),
+                                     str(ps[other])} not in points:
                     dis = distance(ps[num], ps[other])
                     if dis < mindis:
                         mindis = dis
                         mindis_point = other
             if mindis < tau:
-                cv2.line(gt, (int(ps[num][1]), int(ps[num][0])), (int(ps[mindis_point][1]), int(ps[mindis_point][0])), 1, thickness=thickness)
+                cv2.line(
+                    gt, (int(ps[num][1]), int(ps[num][0])),
+                    (int(ps[mindis_point][1]), int(ps[mindis_point][0])),
+                    1,
+                    thickness=thickness)
         return gt
 
     def road_process(self, img2):
@@ -320,7 +356,8 @@ class Segment2D:
         kernel = np.ones((9, 9), np.uint8)
         thresh = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel)
 
-        contours, hierarchy = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        contours, hierarchy = cv2.findContours(thresh, cv2.RETR_EXTERNAL,
+                                               cv2.CHAIN_APPROX_NONE)
         # for cnt in contours:
         #     img = cv2.fillConvexPoly(img, cnt, 255)
         for cnt in contours:
@@ -355,14 +392,19 @@ class Segment2D:
         ret, thresh = cv2.threshold(img, 3, 255, cv2.THRESH_BINARY)
         return thresh
 
-    def remove_class3And5_noise(self, img, post_area_threshold=36, post_length_threshold=35):
+    def remove_class3And5_noise(self,
+                                img,
+                                post_area_threshold=36,
+                                post_length_threshold=35):
         # 去除other-plant和water孤立团，用左边像素替换
         # 先去除类3
         binary_mask_class3 = img.copy()
         binary_mask_class3 = binary_mask_class3.astype('uint8')
         binary_mask_class3[binary_mask_class3 != 3] = 0
         binary_mask_class3[binary_mask_class3 == 3] = 1
-        contours, hierarch = cv2.findContours(binary_mask_class3, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        contours, hierarch = cv2.findContours(binary_mask_class3,
+                                              cv2.RETR_EXTERNAL,
+                                              cv2.CHAIN_APPROX_NONE)
         for i in range(len(contours)):
             area = cv2.contourArea(contours[i])
             length = cv2.arcLength(contours[i], True)
@@ -377,7 +419,9 @@ class Segment2D:
         binary_mask_class4 = binary_mask_class4.astype('uint8')
         binary_mask_class4[binary_mask_class4 != 5] = 0
         binary_mask_class4[binary_mask_class4 == 5] = 1
-        contours, hierarch = cv2.findContours(binary_mask_class4, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        contours, hierarch = cv2.findContours(binary_mask_class4,
+                                              cv2.RETR_EXTERNAL,
+                                              cv2.CHAIN_APPROX_NONE)
         for i in range(len(contours)):
             area = cv2.contourArea(contours[i])
             length = cv2.arcLength(contours[i], True)
@@ -390,14 +434,19 @@ class Segment2D:
 
         return img
 
-    def remove_class1And2_noise(self, img, post_area_threshold=36, post_length_threshold=35):
+    def remove_class1And2_noise(self,
+                                img,
+                                post_area_threshold=36,
+                                post_length_threshold=35):
         # 去除tree和building孤立团，用左边像素替换
         # 先去除类1
         binary_mask_class3 = img.copy()
         binary_mask_class3 = binary_mask_class3.astype('uint8')
         binary_mask_class3[binary_mask_class3 != 1] = 0
         binary_mask_class3[binary_mask_class3 == 1] = 1
-        contours, hierarch = cv2.findContours(binary_mask_class3, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        contours, hierarch = cv2.findContours(binary_mask_class3,
+                                              cv2.RETR_EXTERNAL,
+                                              cv2.CHAIN_APPROX_NONE)
         for i in range(len(contours)):
             area = cv2.contourArea(contours[i])
             length = cv2.arcLength(contours[i], True)
@@ -412,7 +461,9 @@ class Segment2D:
         binary_mask_class4 = binary_mask_class4.astype('uint8')
         binary_mask_class4[binary_mask_class4 != 2] = 0
         binary_mask_class4[binary_mask_class4 == 2] = 1
-        contours, hierarch = cv2.findContours(binary_mask_class4, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        contours, hierarch = cv2.findContours(binary_mask_class4,
+                                              cv2.RETR_EXTERNAL,
+                                              cv2.CHAIN_APPROX_NONE)
         for i in range(len(contours)):
             area = cv2.contourArea(contours[i])
             length = cv2.arcLength(contours[i], True)
@@ -425,13 +476,18 @@ class Segment2D:
 
         return img
 
-    def remove_class0_noise(self, img, post_area_threshold=36, post_length_threshold=35):
+    def remove_class0_noise(self,
+                            img,
+                            post_area_threshold=36,
+                            post_length_threshold=35):
         # 去除背景类孤立团，用左边像素替换
         binary_mask_class0 = img.copy()
         binary_mask_class0 = binary_mask_class0.astype('uint8')
         binary_mask_class0[binary_mask_class0 == 0] = 1
         binary_mask_class0[binary_mask_class0 != 1] = 0
-        contours, hierarch = cv2.findContours(binary_mask_class0, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        contours, hierarch = cv2.findContours(binary_mask_class0,
+                                              cv2.RETR_EXTERNAL,
+                                              cv2.CHAIN_APPROX_NONE)
         for i in range(len(contours)):
             area = cv2.contourArea(contours[i])
             length = cv2.arcLength(contours[i], True)
@@ -443,7 +499,8 @@ class Segment2D:
                 cv2.drawContours(img, [cnt], 0, class_num, -1)
         return img
 
-    def debug_road_background_building(self, img, imgg, reset_zero, reset_white_zero):
+    def debug_road_background_building(self, img, imgg, reset_zero,
+                                       reset_white_zero):
         '''
 
         Args:
@@ -484,7 +541,8 @@ class Segment2D:
         thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
 
         # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-        contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+        contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                               cv2.CHAIN_APPROX_SIMPLE)
         thresh2 = thresh2[:, :, np.newaxis].repeat(3, axis=-1)
         for points in contours:
             tmp_img = np.zeros(img2.shape)
@@ -499,7 +557,9 @@ class Segment2D:
             box = np.int0(box)
             box_sqare = cv2.contourArea(box)
 
-            if region_length < 500 or region_sqare < 900 or (box_sqare / region_sqare) < 3:  # or (region_sqare/region_length)>30:
+            if region_length < 500 or region_sqare < 900 or (
+                    box_sqare /
+                    region_sqare) < 3:  # or (region_sqare/region_length)>30:
                 # 这些情况的点不是road，赋值为0
                 cv2.fillPoly(imgg, [points_array], (0, 0, 0))
                 # pass
@@ -550,11 +610,17 @@ class Segment2D:
         # plt.figure(figsize=(8, 6))
         plt.figure(figsize=(8, 6))
         im = plt.imshow(np.array(mask.convert('RGB')))
-        palette = [[0, 0, 0], [255, 0, 0], [255, 192, 203], [65, 105, 225], [255, 69, 0], [255, 127, 80], [255, 255, 0]]
-        classes = ("background", "building", "tree", "water", "road", "other_plant", "tower")
+        palette = [[0, 0, 0], [255, 0, 0], [255, 192, 203], [65, 105, 225],
+                   [255, 69, 0], [255, 127, 80], [255, 255, 0]]
+        classes = ("background", "building", "tree", "water", "road",
+                   "other_plant", "tower")
         #
         # # create a patch (proxy artist) for every color
-        patches = [mpatches.Patch(color=np.array(palette[i]) / 255., label=classes[i]) for i in range(class_num)]
+        patches = [
+            mpatches.Patch(
+                color=np.array(palette[i]) / 255., label=classes[i])
+            for i in range(class_num)
+        ]
         # # put those patched as legend-handles into the legend
         # plt.legend(handles=patches, bbox_to_anchor=(1.05, 1), loc=2, borderaxespad=0.,
         #            fontsize='large')
@@ -574,7 +640,11 @@ class Segment2D:
 
         # img = mmcv.imnormalize(img, mean=np.array([123.675, 116.28, 103.53]), std=np.array([58.395, 57.12, 57.375]),
         #                        to_rgb=True)
-        img = self.imnormalize(img, mean=np.array([123.675, 116.28, 103.53]), std=np.array([58.395, 57.12, 57.375]), to_rgb=True)
+        img = self.imnormalize(
+            img,
+            mean=np.array([123.675, 116.28, 103.53]),
+            std=np.array([58.395, 57.12, 57.375]),
+            to_rgb=True)
 
         high, width, _ = img.shape
         block = 1280
@@ -598,16 +668,27 @@ class Segment2D:
 
         for i in range(0, img_pad.shape[2] // block * 2):
             for j in range(0, img_pad.shape[3] // block * 2):
-                pic = img_pad[:, :, i * block // 2:(i + 2) * block // 2, j * block // 2:(j + 2) * block // 2]
-                zero_decision = np.all(np.isclose(np.transpose(pic[0], (2, 1, 0)), np.array([0, 0, 0])), axis=-1)
-                black_decision = np.all(np.isclose(np.transpose(pic[0], (2, 1, 0)), np.array([2.2489083, 2.4285715, 2.64])), axis=-1)
+                pic = img_pad[:, :, i * block // 2:(i + 2) * block // 2,
+                              j * block // 2:(j + 2) * block // 2]
+                zero_decision = np.all(
+                    np.isclose(
+                        np.transpose(pic[0], (2, 1, 0)), np.array([0, 0, 0])),
+                    axis=-1)
+                black_decision = np.all(
+                    np.isclose(
+                        np.transpose(pic[0], (2, 1, 0)),
+                        np.array([2.2489083, 2.4285715, 2.64])),
+                    axis=-1)
                 decision_model = (zero_decision | black_decision).all()
                 # decision_model = False
                 if not decision_model:
                     out = rnet1.forward(self.to_numpy(pic))
                 else:
                     out = [np.ones(pic[:, :1, :, :].shape).astype(np.int64)]
-                result[:, :, i * block // 2:(i + 1) * block // 2, j * block // 2:(j + 1) * block // 2] = out[0][:, :, 320:-320, 320:-320]
+                result[:, :, i * block // 2:(i + 1) * block // 2,
+                       j * block // 2:(j + 1) * block // 2] = out[0][:, :,
+                                                                     320:-320,
+                                                                     320:-320]
 
         results = result[:, :, :high, :width]
         results[0][0][reset_zero] = 0
@@ -633,21 +714,26 @@ class Segment2D:
 
         return np.uint8(results[0])  #Image.fromarray()
 
-        mask_show = self.visualization_numpy_7class(results[0], os.path.splitext(in_file)[0] + '_mask_solo.png')
+        mask_show = self.visualization_numpy_7class(
+            results[0],
+            os.path.splitext(in_file)[0] + '_mask_solo.png')
         if save_flag:
             # mask_show.save('x1_mask.png')
             # cv2.imwrite('x1_ori.png', img_show)
             mask_show.save(os.path.splitext(in_file)[0] + '_mask.png')
             img_show_save = img_show.copy()
             if down_sample_flag:
-                img_show_save = cv2.resize(img_show_save, (0, 0), fx=0.25, fy=0.25)
+                img_show_save = cv2.resize(
+                    img_show_save, (0, 0), fx=0.25, fy=0.25)
                 # img_show_save = cv2.resize(img_show_save, (0, 0), fx=0.25, fy=0.25)
-            cv2.imwrite(os.path.splitext(in_file)[0] + '_ori.png', img_show_save)
+            cv2.imwrite(
+                os.path.splitext(in_file)[0] + '_ori.png', img_show_save)
         if show_flag:
             img_show_tmp = img_show.copy()
             img_show[:, :, 0] = img_show_tmp[:, :, 2]
             img_show[:, :, 2] = img_show_tmp[:, :, 0]
-            merge_show = img_show // 2 + np.array(mask_show.convert('RGB')) // 2
+            merge_show = img_show // 2 + np.array(
+                mask_show.convert('RGB')) // 2
 
         if save_flag:
             merge_show_tmp = merge_show.copy()
@@ -655,8 +741,10 @@ class Segment2D:
             merge_show_tmp[:, :, 2] = merge_show[:, :, 0]
             # cv2.imwrite('x1_merge.png', merge_show_tmp)
             if down_sample_flag:
-                merge_show_tmp = cv2.resize(merge_show_tmp, (0, 0), fx=0.25, fy=0.25)
-            cv2.imwrite(os.path.splitext(in_file)[0] + '_merge.png', merge_show_tmp)
+                merge_show_tmp = cv2.resize(
+                    merge_show_tmp, (0, 0), fx=0.25, fy=0.25)
+            cv2.imwrite(
+                os.path.splitext(in_file)[0] + '_merge.png', merge_show_tmp)
 
         if show_flag:
             plt.figure(figsize=(8, 6))
@@ -668,7 +756,17 @@ class Segment2D:
             plt.show()
 
     # 没有取argmax的版本，为了将丢失的tower和road找回来
-    def demo_onnx_infer_large_slide_8class(self, r_model_path, r_model2_path, in_file):
+    def demo_onnx_infer_large_slide_8class(self,
+                                           r_model_path,
+                                           r_model2_path,
+                                           in_file,
+                                           wPostProcess=True):
+        '''
+        r_model_path: 7分类模型路径/onnx对象
+        r_model2_path: 2分类模型路径/onnx对象
+        in_file: 测试图片路径
+        wPostProcess: 是否做后处理
+        '''
         # img = mmcv.imread(in_file)
         img = cv2.imread(in_file)
         img_show = img.copy()
@@ -676,7 +774,11 @@ class Segment2D:
         reset_zero = np.all(res, axis=-1)
         res_white = img == np.array([255, 255, 255])
         reset_white_zero = np.all(res_white, axis=-1)
-        img = self.imnormalize(img, mean=np.array([123.675, 116.28, 103.53]), std=np.array([58.395, 57.12, 57.375]), to_rgb=True)
+        img = self.imnormalize(
+            img,
+            mean=np.array([123.675, 116.28, 103.53]),
+            std=np.array([58.395, 57.12, 57.375]),
+            to_rgb=True)
 
         high, width, _ = img.shape
         block = 1280
@@ -696,14 +798,30 @@ class Segment2D:
         img_pad = img_pad.unsqueeze_(0)
 
         result = np.zeros([1, 1, high_pad, width_pad])
-        rnet1 = ONNXModel(r_model_path)
-        rnet2 = ONNXModel(r_model2_path)
+
+        # 接受onnx对象参数，避免每一次调用的初始化
+        if isinstance(r_model_path, str):
+            rnet1 = ONNXModel(r_model_path)
+        else:
+            rnet1 = r_model_path
+        if isinstance(r_model2_path, str):
+            rnet2 = ONNXModel(r_model2_path)
+        else:
+            rnet2 = r_model2_path
 
         for i in range(0, img_pad.shape[2] // block * 2):
             for j in range(0, img_pad.shape[3] // block * 2):
-                pic = img_pad[:, :, i * block // 2:(i + 2) * block // 2, j * block // 2:(j + 2) * block // 2]
-                zero_decision = np.all(np.isclose(np.transpose(pic[0], (2, 1, 0)), np.array([0, 0, 0])), axis=-1)
-                black_decision = np.all(np.isclose(np.transpose(pic[0], (2, 1, 0)), np.array([2.2489083, 2.4285715, 2.64])), axis=-1)
+                pic = img_pad[:, :, i * block // 2:(i + 2) * block // 2,
+                              j * block // 2:(j + 2) * block // 2]
+                zero_decision = np.all(
+                    np.isclose(
+                        np.transpose(pic[0], (2, 1, 0)), np.array([0, 0, 0])),
+                    axis=-1)
+                black_decision = np.all(
+                    np.isclose(
+                        np.transpose(pic[0], (2, 1, 0)),
+                        np.array([2.2489083, 2.4285715, 2.64])),
+                    axis=-1)
                 decision_model = (zero_decision | black_decision).all()
                 decision_model = False
                 if not decision_model:
@@ -717,10 +835,19 @@ class Segment2D:
                     # 如果第二大的是tower，则将tower赋值到第一大
                     # max_out_firstmax[(max_out_secondmax == 6) & (max_out_firstmax == 0) & (out[0][:,6,:,:]>0.1) & (out[0][:,0,:,:]<0.9)] = 6
                     # max_out_firstmax[(max_out_secondmax == 4) & (max_out_firstmax == 0) & (out[0][:,4,:,:]>0.1) & (out[0][:,0,:,:]<0.9)] = 4
-                    max_out_firstmax[(max_out_secondmax == 6) & (max_out_firstmax == 0) & (out[0][:, 6, :, :] > 0.001) & (out[0][:, 0, :, :] < 0.99)] = 6
-                    max_out_firstmax[(max_out_secondmax == 4) & (max_out_firstmax == 0) & (out[0][:, 4, :, :] > 0.001) & (out[0][:, 0, :, :] < 0.99)] = 4
+                    max_out_firstmax[(max_out_secondmax == 6)
+                                     & (max_out_firstmax == 0) &
+                                     (out[0][:, 6, :, :] > 0.001) &
+                                     (out[0][:, 0, :, :] < 0.99)] = 6
+                    max_out_firstmax[(max_out_secondmax == 4)
+                                     & (max_out_firstmax == 0) &
+                                     (out[0][:, 4, :, :] > 0.001) &
+                                     (out[0][:, 0, :, :] < 0.99)] = 4
                     # 对建筑物进行扩充
-                    max_out_firstmax[(max_out_secondmax == 1) & (max_out_firstmax == 0) & (out[0][:, 1, :, :] > 0.001) & (out[0][:, 0, :, :] < 0.99)] = 1
+                    max_out_firstmax[(max_out_secondmax == 1)
+                                     & (max_out_firstmax == 0) &
+                                     (out[0][:, 1, :, :] > 0.001) &
+                                     (out[0][:, 0, :, :] < 0.99)] = 1
 
                     out = [max_out_firstmax[:, np.newaxis, :, :]]
 
@@ -734,12 +861,17 @@ class Segment2D:
                     out[0][out2[0] == 1] = 1
                     out[0][out2[0] == 2] = 4
 
-                result[:, :, i * block // 2:(i + 1) * block // 2, j * block // 2:(j + 1) * block // 2] = out[0][:, :, 320:-320, 320:-320]
+                result[:, :, i * block // 2:(i + 1) * block // 2,
+                       j * block // 2:(j + 1) * block // 2] = out[0][:, :,
+                                                                     320:-320,
+                                                                     320:-320]
 
         results = result[:, :, :high, :width]
         results[0][0][reset_zero] = 0
         results[0][0][reset_white_zero] = 0
 
+        if not wPostProcess:
+            return results[0][0]
         results = results[0]
         # flag = road_process(results[0])
         results[0] = self.road_process(results[0])
@@ -753,7 +885,9 @@ class Segment2D:
         # 消除tree和building孤立团
         # results[0] = self.remove_class1And2_noise(results[0], 200, 200)
         results[0] = self.remove_class1And2_noise(results[0], 500, 200)
-        mask_show = self.visualization_numpy_7class(results[0], os.path.splitext(in_file)[0] + '_mask_solo.png')
+        # mask_show = self.visualization_numpy_7class(
+        #     results[0],
+        #     os.path.splitext(in_file)[0] + '_mask_solo.png')
         return np.uint8(results[0])
 
         save_flag = True
@@ -766,14 +900,17 @@ class Segment2D:
             mask_show.save(os.path.splitext(in_file)[0] + '_mask.png')
             img_show_save = img_show.copy()
             if down_sample_flag:
-                img_show_save = cv2.resize(img_show_save, (0, 0), fx=0.25, fy=0.25)
+                img_show_save = cv2.resize(
+                    img_show_save, (0, 0), fx=0.25, fy=0.25)
                 # img_show_save = cv2.resize(img_show_save, (0, 0), fx=0.25, fy=0.25)
-            cv2.imwrite(os.path.splitext(in_file)[0] + '_ori.png', img_show_save)
+            cv2.imwrite(
+                os.path.splitext(in_file)[0] + '_ori.png', img_show_save)
         if show_flag:
             img_show_tmp = img_show.copy()
             img_show[:, :, 0] = img_show_tmp[:, :, 2]
             img_show[:, :, 2] = img_show_tmp[:, :, 0]
-            merge_show = img_show // 2 + np.array(mask_show.convert('RGB')) // 2
+            merge_show = img_show // 2 + np.array(
+                mask_show.convert('RGB')) // 2
 
         if save_flag:
             merge_show_tmp = merge_show.copy()
@@ -781,8 +918,10 @@ class Segment2D:
             merge_show_tmp[:, :, 2] = merge_show[:, :, 0]
             # cv2.imwrite('x1_merge.png', merge_show_tmp)
             if down_sample_flag:
-                merge_show_tmp = cv2.resize(merge_show_tmp, (0, 0), fx=0.25, fy=0.25)
-            cv2.imwrite(os.path.splitext(in_file)[0] + '_merge.png', merge_show_tmp)
+                merge_show_tmp = cv2.resize(
+                    merge_show_tmp, (0, 0), fx=0.25, fy=0.25)
+            cv2.imwrite(
+                os.path.splitext(in_file)[0] + '_merge.png', merge_show_tmp)
 
         if show_flag:
             plt.figure(figsize=(8, 6))
@@ -811,7 +950,8 @@ class RegionProtect:
         line_point1, line_point2 = np.array(line[0:2]), np.array(line[2:])
         vec1 = line_point1 - point
         vec2 = line_point2 - point
-        distance = np.abs(np.cross(vec1, vec2)) / np.linalg.norm(line_point1 - line_point2)
+        distance = np.abs(np.cross(
+            vec1, vec2)) / np.linalg.norm(line_point1 - line_point2)
         return distance
 
     def find_rectangular_in_array(self, image, thresh2, image2):
@@ -822,7 +962,8 @@ class RegionProtect:
         img = image[:, :, :1]  # cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         # 图像转二值图
         ret, thresh = cv2.threshold(img, 0, 255, cv2.THRESH_BINARY_INV)
-        contours, hierarchy = cv2.findContours(thresh, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+        contours, hierarchy = cv2.findContours(thresh, cv2.RETR_TREE,
+                                               cv2.CHAIN_APPROX_SIMPLE)
         x1 = []
         y1 = []
         x2 = []
@@ -832,7 +973,8 @@ class RegionProtect:
             x, y, w, h = cv2.boundingRect(c)  # 计算点集最外面的矩形边界
             # print(x, y, w, h)
             # 因为这里面包含了，图像本身那个最大的框，所以用了if，来剔除那个图像本身的值。
-            if x != 0 and y != 0 and w != thresh.shape[1] and h != thresh.shape[0]:
+            if x != 0 and y != 0 and w != thresh.shape[
+                    1] and h != thresh.shape[0]:
                 # 左上角坐标和右下角坐标
                 # 如果执行里面的这个画框，就是分别来画的，
                 # cv2.rectangle(thresh2, (x, y), (x + w, y + h), (0, 255, 0), 5)
@@ -863,7 +1005,8 @@ class RegionProtect:
         img = image[:, :, :1]  # cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         # 图像转二值图
         ret, thresh = cv2.threshold(img, 0, 255, cv2.THRESH_BINARY_INV)
-        contours, hierarchy = cv2.findContours(thresh, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+        contours, hierarchy = cv2.findContours(thresh, cv2.RETR_TREE,
+                                               cv2.CHAIN_APPROX_SIMPLE)
         x1 = []
         y1 = []
         x2 = []
@@ -884,7 +1027,8 @@ class RegionProtect:
             x, y, w, h = cv2.boundingRect(c)  # 计算点集最外面的矩形边界
             # print(x, y, w, h)
             # 因为这里面包含了，图像本身那个最大的框，所以用了if，来剔除那个图像本身的值。
-            if x != 0 and y != 0 and w != thresh.shape[1] and h != thresh.shape[0]:
+            if x != 0 and y != 0 and w != thresh.shape[
+                    1] and h != thresh.shape[0]:
                 # 左上角坐标和右下角坐标
                 # 如果执行里面的这个画框，就是分别来画的，
                 # cv2.rectangle(thresh2, (x, y), (x + w, y + h), (0, 255, 0), 5)
@@ -899,7 +1043,10 @@ class RegionProtect:
                         # if True:
                         # 第一个阈值是检测tower的大小，根据影像分割的图计算
                         enlarge_bouding = 0
-                        if np.sum(thresh2[y - enlarge_bouding:y + h + enlarge_bouding, x - enlarge_bouding:x + w + enlarge_bouding]) / 255 > 50:
+                        if np.sum(thresh2[y - enlarge_bouding:y + h +
+                                          enlarge_bouding,
+                                          x - enlarge_bouding:x + w +
+                                          enlarge_bouding]) / 255 > 50:
                             # if True:
                             # 第二个阈值是根据梯度塔去除误检点，如果这个区域的梯度塔大于50个点
                             x1.append(x)
@@ -930,9 +1077,11 @@ class RegionProtect:
         imgEncodeJpg = cv2.imencode('.jpg', edges2)[1]
         dataEncodeJpg = np.array(imgEncodeJpg)
         imgDecodeJpg = cv2.imdecode(dataEncodeJpg, cv2.IMREAD_COLOR)
-        edges2, thresh2 = cv2.threshold(imgDecodeJpg[:, :, 0], 0, 255, cv2.THRESH_BINARY)
+        edges2, thresh2 = cv2.threshold(imgDecodeJpg[:, :, 0], 0, 255,
+                                        cv2.THRESH_BINARY)
         # 框选塔的区域，输出对应的坐标点
-        x1_lst, x2_lst, y1_lst, y2_lst = self.find_rectangular_in_array(mask_solo, thresh2, ' ')
+        x1_lst, x2_lst, y1_lst, y2_lst = self.find_rectangular_in_array(
+            mask_solo, thresh2, ' ')
         # 最终保护电线区域的array
         process_array = np.zeros(thresh2.shape)
         process_all_array = np.zeros(thresh2.shape)
@@ -947,10 +1096,14 @@ class RegionProtect:
                 if idy != idx:
                     neigh_x = (x1_lst[idy] + x2_lst[idy]) // 2
                     neigh_y = (y1_lst[idy] + y2_lst[idy]) // 2
-                    distance_list.append(np.sqrt((cur_y - neigh_y)**2 + (cur_x - neigh_x)**2))
+                    distance_list.append(
+                        np.sqrt((cur_y - neigh_y)**2 + (cur_x - neigh_x)**2))
                 else:
                     distance_list.append(0)
-            sorted_id = sorted(range(len(distance_list)), key=lambda k: distance_list[k], reverse=False)
+            sorted_id = sorted(
+                range(len(distance_list)),
+                key=lambda k: distance_list[k],
+                reverse=False)
 
             for item in sorted_id[1:4]:
                 neigh_x = (x1_lst[item] + x2_lst[item]) // 2
@@ -971,10 +1124,13 @@ class RegionProtect:
                     for ii in range(cur_y, neigh_y, flag):
                         for bb in range(-size_x, size_x):
                             # yyy=cur_y+bb#
-                            xxx = min(int(k * (ii - cur_y) + cur_x + bb), reserve_array.shape[1] - 1)
+                            xxx = min(
+                                int(k * (ii - cur_y) + cur_x + bb),
+                                reserve_array.shape[1] - 1)
                             if thresh2[ii, xxx] != 0:
                                 process_array[ii, xxx] = reserve_array[ii, xxx]
-                                process_all_array[ii, xxx] = reserve_array[ii, xxx]
+                                process_all_array[ii, xxx] = reserve_array[ii,
+                                                                           xxx]
                             # rbg_array[ii, xxx, :] = 0  # 255
                             thresh2[ii, xxx] = 0
 
@@ -988,10 +1144,13 @@ class RegionProtect:
                     for ii in range(cur_x, neigh_x, flag):
                         for bb in range(-size_y, size_y):
                             # yyy=cur_y+bb#
-                            yyy = min(int(k * (ii - cur_x) + cur_y + bb), reserve_array.shape[0] - 1)
+                            yyy = min(
+                                int(k * (ii - cur_x) + cur_y + bb),
+                                reserve_array.shape[0] - 1)
                             if thresh2[yyy, ii] != 0:
                                 process_array[yyy, ii] = reserve_array[yyy, ii]
-                                process_all_array[yyy, ii] = reserve_array[yyy, ii]
+                                process_all_array[yyy, ii] = reserve_array[yyy,
+                                                                           ii]
                             # rbg_array[yyy, ii, :] = 0  # 255
                             thresh2[yyy, ii] = 0
 
@@ -1005,7 +1164,13 @@ class RegionProtect:
             for i in np.arange(0, thresh2.shape[0], 10000):
                 for j in np.arange(0, thresh2.shape[1], 10000):
                     process_array2 = thresh2[i:i + 10000, j:j + 10000]
-                    lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 60, minLineLength=180, maxLineGap=10)
+                    lines = cv2.HoughLinesP(
+                        np.uint8(process_array2),
+                        1,
+                        np.pi / 180,
+                        60,
+                        minLineLength=180,
+                        maxLineGap=10)
                     # lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 30, minLineLength=100,
                     #                         maxLineGap=80)
 
@@ -1015,121 +1180,262 @@ class RegionProtect:
                     line_3 = []
 
                     for i_tower in range(len(x1_lst)):
-                        y_tower_center = (y2_lst[i_tower] + y1_lst[i_tower]) // 2
-                        x_tower_center = (x2_lst[i_tower] + x1_lst[i_tower]) // 2
-                        dis_max_thres = max(np.abs(y2_lst[i_tower] - y1_lst[i_tower]) // 2, np.abs(x2_lst[i_tower] - x1_lst[i_tower]) // 2) + 30
+                        y_tower_center = (y2_lst[i_tower] +
+                                          y1_lst[i_tower]) // 2
+                        x_tower_center = (x2_lst[i_tower] +
+                                          x1_lst[i_tower]) // 2
+                        dis_max_thres = max(
+                            np.abs(y2_lst[i_tower] - y1_lst[i_tower]) // 2,
+                            np.abs(x2_lst[i_tower] - x1_lst[i_tower]) //
+                            2) + 30
                         if lines is not None:
                             distance_cout = []
                             for line in lines:
-                                distance_cout.append((line[0][3] - line[0][1])**2 + (line[0][2] - line[0][0])**2)
-                                k_gradient.append((line[0][3] - line[0][1]) / (line[0][2] - line[0][0]))
-                            sorted_id = sorted(range(len(distance_cout)), key=lambda k: distance_cout[k], reverse=True)
+                                distance_cout.append(
+                                    (line[0][3] - line[0][1])**2 +
+                                    (line[0][2] - line[0][0])**2)
+                                k_gradient.append((line[0][3] - line[0][1]) /
+                                                  (line[0][2] - line[0][0]))
+                            sorted_id = sorted(
+                                range(len(distance_cout)),
+                                key=lambda k: distance_cout[k],
+                                reverse=True)
 
                             # 选取最长的15条线
                             for item in sorted_id[:15]:
                                 line_2.append(lines[item])
                                 # 当前tower到当前线的距离
-                                dis = self.get_distance_point2line([x_tower_center, y_tower_center], [lines[item][0][0] + j, lines[item][0][1] + i, lines[item][0][2] + j, lines[item][0][3] + i])
+                                dis = self.get_distance_point2line(
+                                    [x_tower_center, y_tower_center], [
+                                        lines[item][0][0] + j,
+                                        lines[item][0][1] + i,
+                                        lines[item][0][2] + j,
+                                        lines[item][0][3] + i
+                                    ])
 
                                 # 后面可以限制，每根线在一个塔上
                                 if dis < dis_max_thres:
                                     line_3.append(lines[item])
                                     line = lines[item]
-                                    k = (line[0][3] - line[0][1]) / (line[0][2] - line[0][0])
+                                    k = (line[0][3] - line[0][1]) / (
+                                        line[0][2] - line[0][0])
                                     enlarge_size = 0
                                     k_max = k
                                     # tower 在线左侧
                                     if x1_lst[i_tower] < (line[0][0] + j):
-                                        yy = int(k_max * (reserve_array.shape[1] - x1_lst[i_tower]) + y1_lst[i_tower])
+                                        yy = int(k_max *
+                                                 (reserve_array.shape[1] -
+                                                  x1_lst[i_tower]) +
+                                                 y1_lst[i_tower])
                                         # if yy > rbg_array.shape[0]:
                                         #     print('stop')
-                                        if np.sqrt((line[0][1] - line[0][3])**2 + (line[0][0] - line[0][2])**2) > 800:
+                                        if np.sqrt(
+                                            (line[0][1] - line[0][3])**2 +
+                                            (line[0][0] -
+                                             line[0][2])**2) > 800:
                                             # cv2.line(rbg_array, (x1_lst[i_tower], y1_lst[i_tower]), (rbg_array.shape[1], yy),
                                             #          (255, 255, 255), 3)
                                             # 提取这片区域
                                             if np.abs(k) > 1:
                                                 # y axis fixed, == y_tower_center
                                                 # x range from x_tower_center  (-size_x, size_x)
-                                                k = (line[0][2] - line[0][0]) / (line[0][3] - line[0][1])
+                                                k = (line[0][2] -
+                                                     line[0][0]) / (
+                                                         line[0][3] -
+                                                         line[0][1])
                                                 flag = 1
                                                 # 4号区域
                                                 if k > 0:
                                                     # 这边应该可以直接fill填充来实现
-                                                    for ii in range(y_tower_center, reserve_array.shape[0], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            y_tower_center,
+                                                            reserve_array.
+                                                            shape[0], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
                                                 else:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
 
                                             else:
                                                 # x axis fixed, == x_tower_center
                                                 # y range from y_tower_center  (-size_y, size_y)
                                                 flag = 1
                                                 if k > 0:
-                                                    for ii in range(x_tower_center, reserve_array.shape[1], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
-                                                            if yyy < (reserve_array.shape[0]):
-                                                                flag_array[yyy, ii] = 1
+                                                    for ii in range(
+                                                            x_tower_center,
+                                                            reserve_array.
+                                                            shape[1], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
+                                                            if yyy < (
+                                                                    reserve_array
+                                                                    .shape[0]):
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
                                                 else:
-                                                    for ii in range(x_tower_center, reserve_array.shape[1], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
+                                                    for ii in range(
+                                                            x_tower_center,
+                                                            reserve_array.
+                                                            shape[1], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
                                                             if yyy > 0:
-                                                                flag_array[yyy, ii] = 1
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
 
                                     # tower在线的右侧
                                     else:
-                                        yy = int(k_max * (0 - x1_lst[i_tower]) + y1_lst[i_tower])
+                                        yy = int(k_max *
+                                                 (0 - x1_lst[i_tower]) +
+                                                 y1_lst[i_tower])
                                         # if yy > rbg_array.shape[0]:
                                         #     print('stop')
-                                        if np.sqrt((line[0][1] - line[0][3])**2 + (line[0][0] - line[0][2])**2) > 800:
+                                        if np.sqrt(
+                                            (line[0][1] - line[0][3])**2 +
+                                            (line[0][0] -
+                                             line[0][2])**2) > 800:
                                             # cv2.line(rbg_array, (x1_lst[i_tower], y1_lst[i_tower]), (0, yy),
                                             #          (255, 255, 255), 3)
                                             if np.abs(k) > 1:
                                                 # y axis fixed, == y_tower_center
                                                 # x range from x_tower_center  (-size_x, size_x)
-                                                k = (line[0][2] - line[0][0]) / (line[0][3] - line[0][1])
+                                                k = (line[0][2] -
+                                                     line[0][0]) / (
+                                                         line[0][3] -
+                                                         line[0][1])
                                                 flag = 1
                                                 if k > 0:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
                                                             if xxx > 0:
-                                                                flag_array[ii, xxx] = 1
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
                                                 else:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
 
                                             else:
                                                 # x axis fixed, == x_tower_center
                                                 # y range from y_tower_center  (-size_y, size_y)
                                                 flag = 1
                                                 if k < 0:
-                                                    for ii in range(0, x_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
-                                                            if yyy < (reserve_array.shape[0]):
-                                                                flag_array[yyy, ii] = 1
+                                                    for ii in range(
+                                                            0, x_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
+                                                            if yyy < (
+                                                                    reserve_array
+                                                                    .shape[0]):
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
                                                 else:
-                                                    for ii in range(0, x_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
+                                                    for ii in range(
+                                                            0, x_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
                                                             if yyy > 0:
-                                                                flag_array[yyy, ii] = 1
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
 
                         # 取最长的几条线
                         for line in line_3:
@@ -1139,7 +1445,13 @@ class RegionProtect:
                                 pass
         else:
             process_array2 = thresh2
-            lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 60, minLineLength=180, maxLineGap=10)
+            lines = cv2.HoughLinesP(
+                np.uint8(process_array2),
+                1,
+                np.pi / 180,
+                60,
+                minLineLength=180,
+                maxLineGap=10)
             distance_cout = []
             k_gradient = []
             line_2 = []
@@ -1153,35 +1465,50 @@ class RegionProtect:
                 if lines is not None:
                     distance_cout = []
                     for line in lines:
-                        distance_cout.append((line[0][3] - line[0][1])**2 + (line[0][2] - line[0][0])**2)
-                        k_gradient.append((line[0][3] - line[0][1]) / (line[0][2] - line[0][0]))
-                    sorted_id = sorted(range(len(distance_cout)), key=lambda k: distance_cout[k], reverse=True)
+                        distance_cout.append((line[0][3] - line[0][1])**2 +
+                                             (line[0][2] - line[0][0])**2)
+                        k_gradient.append((line[0][3] - line[0][1]) /
+                                          (line[0][2] - line[0][0]))
+                    sorted_id = sorted(
+                        range(len(distance_cout)),
+                        key=lambda k: distance_cout[k],
+                        reverse=True)
 
                     # 选取最长的15条线
                     for item in sorted_id[:15]:
                         line_2.append(lines[item])
                         # 当前tower到当前线的距离
-                        dis = self.get_distance_point2line([x_tower_center, y_tower_center], lines[item][0])
+                        dis = self.get_distance_point2line(
+                            [x_tower_center, y_tower_center], lines[item][0])
                         if dis < 80:
                             line_3.append(lines[item])
                             line = lines[item]
-                            k = (line[0][3] - line[0][1]) / (line[0][2] - line[0][0])
+                            k = (line[0][3] - line[0][1]) / (
+                                line[0][2] - line[0][0])
                             enlarge_size = 0
                             k_max = k
                             # tower 在线左侧
                             if x1_lst[i_tower] < line[0][0]:
-                                yy = int(k_max * (reserve_array.shape[1] - x1_lst[i_tower]) + y1_lst[i_tower])
+                                yy = int(k_max * (reserve_array.shape[1] -
+                                                  x1_lst[i_tower]) +
+                                         y1_lst[i_tower])
 
                                 if yy > reserve_array.shape[0]:
                                     print('stop')
-                                cv2.line(reserve_array, (x1_lst[i_tower], y1_lst[i_tower]), (reserve_array.shape[1], yy), (255, 255, 255), 3)
+                                cv2.line(reserve_array,
+                                         (x1_lst[i_tower], y1_lst[i_tower]),
+                                         (reserve_array.shape[1], yy),
+                                         (255, 255, 255), 3)
                             # tower在线的右侧
                             else:
-                                yy = int(k_max * (0 - x1_lst[i_tower]) + y1_lst[i_tower])
+                                yy = int(k_max * (0 - x1_lst[i_tower]) +
+                                         y1_lst[i_tower])
 
                                 if yy > reserve_array.shape[0]:
                                     print('stop')
-                                cv2.line(reserve_array, (x1_lst[i_tower], y1_lst[i_tower]), (0, yy), (255, 255, 255), 3)
+                                cv2.line(reserve_array,
+                                         (x1_lst[i_tower], y1_lst[i_tower]),
+                                         (0, yy), (255, 255, 255), 3)
 
                 for line in line_3:
                     pass
@@ -1212,12 +1539,16 @@ class RegionProtect:
         imgEncodeJpg = cv2.imencode('.jpg', edges2)[1]
         dataEncodeJpg = np.array(imgEncodeJpg)
         imgDecodeJpg = cv2.imdecode(dataEncodeJpg, cv2.IMREAD_COLOR)
-        edges2, thresh2 = cv2.threshold(imgDecodeJpg[:, :, 0], 0, 255, cv2.THRESH_BINARY)
+        edges2, thresh2 = cv2.threshold(imgDecodeJpg[:, :, 0], 0, 255,
+                                        cv2.THRESH_BINARY)
         # 框选塔的区域，输出对应的坐标点
-        x1_lst, x2_lst, y1_lst, y2_lst, x1_n_lst, x2_n_lst, y1_n_lst, y2_n_lst, min_rect_list = self.find_rectangular_in_array_merge(mask_solo, reserve_array, ' ')
+        x1_lst, x2_lst, y1_lst, y2_lst, x1_n_lst, x2_n_lst, y1_n_lst, y2_n_lst, min_rect_list = self.find_rectangular_in_array_merge(
+            mask_solo, reserve_array, ' ')
         # 最终保护电线区域的array
-        process_array = np.zeros(thresh2.shape)  #copy.deepcopy(reserve_array) #
-        process_all_array = np.zeros(thresh2.shape)  #copy.deepcopy(reserve_array)#
+        process_array = np.zeros(
+            thresh2.shape)  #copy.deepcopy(reserve_array) #
+        process_all_array = np.zeros(
+            thresh2.shape)  #copy.deepcopy(reserve_array)#
         # ---------    找出塔间的导线 --------------
         # 遍历所有的矩形框，找到距离当前位置最近的三个tower，对这个区域做直线提取
         # 这个位置循环可以加速
@@ -1233,17 +1564,23 @@ class RegionProtect:
                 if idy != idx:
                     neigh_x = (x1_lst[idy] + x2_lst[idy]) // 2
                     neigh_y = (y1_lst[idy] + y2_lst[idy]) // 2
-                    distance_list.append(np.sqrt((cur_y - neigh_y)**2 + (cur_x - neigh_x)**2))
+                    distance_list.append(
+                        np.sqrt((cur_y - neigh_y)**2 + (cur_x - neigh_x)**2))
                 else:
                     distance_list.append(0)
-            sorted_id = sorted(range(len(distance_list)), key=lambda k: distance_list[k], reverse=False)
+            sorted_id = sorted(
+                range(len(distance_list)),
+                key=lambda k: distance_list[k],
+                reverse=False)
 
             for item in sorted_id[1:6]:  #原版本是4
                 neigh_x = (x1_lst[item] + x2_lst[item]) // 2
                 neigh_y = (y1_lst[item] + y2_lst[item]) // 2
                 # 相邻塔的保护区域宽度由宽的塔决定
-                size_x = max(np.abs(x1_lst[item] - x2_lst[item]) // 2 + 30, cur_size_x)
-                size_y = max(np.abs(y1_lst[item] - y2_lst[item]) // 2 + 30, cur_size_y)
+                size_x = max(
+                    np.abs(x1_lst[item] - x2_lst[item]) // 2 + 30, cur_size_x)
+                size_y = max(
+                    np.abs(y1_lst[item] - y2_lst[item]) // 2 + 30, cur_size_y)
 
                 # 判断临近塔和当前塔的位置关系,若k非常大(线近似竖直状态),旋转坐标轴计算导线区域，以防k过大干扰导线区域计算
                 k = (neigh_y - cur_y) / (neigh_x - cur_x)
@@ -1258,10 +1595,13 @@ class RegionProtect:
                     for ii in range(cur_y, neigh_y, flag):
                         for bb in range(-size_x, size_x):
                             # yyy=cur_y+bb#
-                            xxx = min(int(k * (ii - cur_y) + cur_x + bb), reserve_array.shape[1] - 1)
+                            xxx = min(
+                                int(k * (ii - cur_y) + cur_x + bb),
+                                reserve_array.shape[1] - 1)
                             if thresh2[ii, xxx] != 0:
                                 process_array[ii, xxx] = reserve_array[ii, xxx]
-                            process_all_array[ii, xxx] = 255  #reserve_array[ii, xxx]
+                            process_all_array[
+                                ii, xxx] = 255  #reserve_array[ii, xxx]
                             # rbg_array[ii, xxx, :] = 0  # 255
                             thresh2[ii, xxx] = 0
 
@@ -1275,10 +1615,13 @@ class RegionProtect:
                     for ii in range(cur_x, neigh_x, flag):
                         for bb in range(-size_y, size_y):
                             # yyy=cur_y+bb#
-                            yyy = min(int(k * (ii - cur_x) + cur_y + bb), reserve_array.shape[0] - 1)
+                            yyy = min(
+                                int(k * (ii - cur_x) + cur_y + bb),
+                                reserve_array.shape[0] - 1)
                             if thresh2[yyy, ii] != 0:
                                 process_array[yyy, ii] = reserve_array[yyy, ii]
-                            process_all_array[yyy, ii] = 255  #reserve_array[yyy, ii]
+                            process_all_array[
+                                yyy, ii] = 255  #reserve_array[yyy, ii]
                             # rbg_array[yyy, ii, :] = 0  # 255
                             thresh2[yyy, ii] = 0
         # 上述步骤完成后，thresh2 tower之间的导线已经被消除掉了（消除导线为了下面步骤hough变换）
@@ -1291,7 +1634,13 @@ class RegionProtect:
             for i in np.arange(0, thresh2.shape[0], 10000):
                 for j in np.arange(0, thresh2.shape[1], 10000):
                     process_array2 = thresh2[i:i + 10000, j:j + 10000]
-                    lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 60, minLineLength=180, maxLineGap=10)
+                    lines = cv2.HoughLinesP(
+                        np.uint8(process_array2),
+                        1,
+                        np.pi / 180,
+                        60,
+                        minLineLength=180,
+                        maxLineGap=10)
                     # lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 30, minLineLength=100,
                     #                         maxLineGap=80)
                     distance_cout = []
@@ -1300,15 +1649,26 @@ class RegionProtect:
                     line_3 = []
 
                     for i_tower in range(len(x1_lst)):
-                        y_tower_center = (y2_lst[i_tower] + y1_lst[i_tower]) // 2
-                        x_tower_center = (x2_lst[i_tower] + x1_lst[i_tower]) // 2
-                        dis_max_thres = max(np.abs(y2_lst[i_tower] - y1_lst[i_tower]) // 2, np.abs(x2_lst[i_tower] - x1_lst[i_tower]) // 2) + 30
+                        y_tower_center = (y2_lst[i_tower] +
+                                          y1_lst[i_tower]) // 2
+                        x_tower_center = (x2_lst[i_tower] +
+                                          x1_lst[i_tower]) // 2
+                        dis_max_thres = max(
+                            np.abs(y2_lst[i_tower] - y1_lst[i_tower]) // 2,
+                            np.abs(x2_lst[i_tower] - x1_lst[i_tower]) //
+                            2) + 30
                         if lines is not None:
                             distance_cout = []
                             for line in lines:
-                                distance_cout.append((line[0][3] - line[0][1])**2 + (line[0][2] - line[0][0])**2)
-                                k_gradient.append((line[0][3] - line[0][1]) / (line[0][2] - line[0][0]))
-                            sorted_id = sorted(range(len(distance_cout)), key=lambda k: distance_cout[k], reverse=True)
+                                distance_cout.append(
+                                    (line[0][3] - line[0][1])**2 +
+                                    (line[0][2] - line[0][0])**2)
+                                k_gradient.append((line[0][3] - line[0][1]) /
+                                                  (line[0][2] - line[0][0]))
+                            sorted_id = sorted(
+                                range(len(distance_cout)),
+                                key=lambda k: distance_cout[k],
+                                reverse=True)
 
                             # 选取最长的15条线
                             # for item in sorted_id[:15]:
@@ -1316,13 +1676,20 @@ class RegionProtect:
                                 line_2.append(lines[item])
 
                                 # 当前tower到当前线的距离
-                                dis = self.get_distance_point2line([x_tower_center, y_tower_center], [lines[item][0][0] + j, lines[item][0][1] + i, lines[item][0][2] + j, lines[item][0][3] + i])
+                                dis = self.get_distance_point2line(
+                                    [x_tower_center, y_tower_center], [
+                                        lines[item][0][0] + j,
+                                        lines[item][0][1] + i,
+                                        lines[item][0][2] + j,
+                                        lines[item][0][3] + i
+                                    ])
 
                                 # 后面可以限制，每根线在一个塔上
                                 if dis < dis_max_thres:
                                     line_3.append(lines[item])
                                     line = lines[item]
-                                    k = (line[0][3] - line[0][1]) / (line[0][2] - line[0][0])
+                                    k = (line[0][3] - line[0][1]) / (
+                                        line[0][2] - line[0][0])
                                     enlarge_size = 0
                                     k_max = k
                                     # tower 在线左侧
@@ -1332,50 +1699,111 @@ class RegionProtect:
 
                                         # if yy > rbg_array.shape[0]:
                                         #     print('stop')
-                                        if np.sqrt((line[0][1] - line[0][3])**2 + (line[0][0] - line[0][2])**2) > 800:
+                                        if np.sqrt(
+                                            (line[0][1] - line[0][3])**2 +
+                                            (line[0][0] -
+                                             line[0][2])**2) > 800:
                                             # cv2.line(rbg_array, (x1_lst[i_tower], y1_lst[i_tower]), (rbg_array.shape[1], yy),
                                             #          (255, 255, 255), 3)
                                             # 提取这片区域
                                             if np.abs(k) > 1:
                                                 # y axis fixed, == y_tower_center
                                                 # x range from x_tower_center  (-size_x, size_x)
-                                                k = (line[0][2] - line[0][0]) / (line[0][3] - line[0][1])
+                                                k = (line[0][2] -
+                                                     line[0][0]) / (
+                                                         line[0][3] -
+                                                         line[0][1])
                                                 flag = 1
                                                 # 4号区域
                                                 if k > 0:
                                                     # 这边应该可以直接fill填充来实现
 
-                                                    for ii in range(y_tower_center, reserve_array.shape[0], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            y_tower_center,
+                                                            reserve_array.
+                                                            shape[0], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
 
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
                                                 else:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
 
                                             else:
                                                 # x axis fixed, == x_tower_center
                                                 # y range from y_tower_center  (-size_y, size_y)
                                                 flag = 1
                                                 if k > 0:
-                                                    for ii in range(x_tower_center, reserve_array.shape[1], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
-                                                            if yyy < (reserve_array.shape[0]):
-                                                                flag_array[yyy, ii] = 1
+                                                    for ii in range(
+                                                            x_tower_center,
+                                                            reserve_array.
+                                                            shape[1], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
+                                                            if yyy < (
+                                                                    reserve_array
+                                                                    .shape[0]):
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
                                                 else:
-                                                    for ii in range(x_tower_center, reserve_array.shape[1], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
+                                                    for ii in range(
+                                                            x_tower_center,
+                                                            reserve_array.
+                                                            shape[1], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
                                                             if yyy > 0:
-                                                                flag_array[yyy, ii] = 1
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
 
                                     # tower在线的右侧
                                     else:
@@ -1384,45 +1812,102 @@ class RegionProtect:
 
                                         # if yy > rbg_array.shape[0]:
                                         #     print('stop')
-                                        if np.sqrt((line[0][1] - line[0][3])**2 + (line[0][0] - line[0][2])**2) > 800:
+                                        if np.sqrt(
+                                            (line[0][1] - line[0][3])**2 +
+                                            (line[0][0] -
+                                             line[0][2])**2) > 800:
                                             # cv2.line(rbg_array, (x1_lst[i_tower], y1_lst[i_tower]), (0, yy),
                                             #          (255, 255, 255), 3)
                                             if np.abs(k) > 1:
                                                 # y axis fixed, == y_tower_center
                                                 # x range from x_tower_center  (-size_x, size_x)
-                                                k = (line[0][2] - line[0][0]) / (line[0][3] - line[0][1])
+                                                k = (line[0][2] -
+                                                     line[0][0]) / (
+                                                         line[0][3] -
+                                                         line[0][1])
                                                 flag = 1
                                                 if k > 0:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
                                                             if xxx > 0:
-                                                                flag_array[ii, xxx] = 1
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
                                                 else:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
 
                                             else:
                                                 # x axis fixed, == x_tower_center
                                                 # y range from y_tower_center  (-size_y, size_y)
                                                 flag = 1
                                                 if k < 0:
-                                                    for ii in range(0, x_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
-                                                            if yyy < (reserve_array.shape[0]):
-                                                                flag_array[yyy, ii] = 1
+                                                    for ii in range(
+                                                            0, x_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
+                                                            if yyy < (
+                                                                    reserve_array
+                                                                    .shape[0]):
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
                                                 else:
-                                                    for ii in range(0, x_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
+                                                    for ii in range(
+                                                            0, x_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
                                                             if yyy > 0:
-                                                                flag_array[yyy, ii] = 1
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
 
                         # 取最长的几条线
                         for line in line_3:
@@ -1432,7 +1917,13 @@ class RegionProtect:
                                 pass
         else:
             process_array2 = thresh2
-            lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 60, minLineLength=180, maxLineGap=10)
+            lines = cv2.HoughLinesP(
+                np.uint8(process_array2),
+                1,
+                np.pi / 180,
+                60,
+                minLineLength=180,
+                maxLineGap=10)
             distance_cout = []
             k_gradient = []
             line_2 = []
@@ -1446,35 +1937,50 @@ class RegionProtect:
                 if lines is not None:
                     distance_cout = []
                     for line in lines:
-                        distance_cout.append((line[0][3] - line[0][1])**2 + (line[0][2] - line[0][0])**2)
-                        k_gradient.append((line[0][3] - line[0][1]) / (line[0][2] - line[0][0]))
-                    sorted_id = sorted(range(len(distance_cout)), key=lambda k: distance_cout[k], reverse=True)
+                        distance_cout.append((line[0][3] - line[0][1])**2 +
+                                             (line[0][2] - line[0][0])**2)
+                        k_gradient.append((line[0][3] - line[0][1]) /
+                                          (line[0][2] - line[0][0]))
+                    sorted_id = sorted(
+                        range(len(distance_cout)),
+                        key=lambda k: distance_cout[k],
+                        reverse=True)
 
                     # 选取最长的15条线
                     for item in sorted_id[:15]:
                         line_2.append(lines[item])
                         # 当前tower到当前线的距离
-                        dis = self.get_distance_point2line([x_tower_center, y_tower_center], lines[item][0])
+                        dis = self.get_distance_point2line(
+                            [x_tower_center, y_tower_center], lines[item][0])
                         if dis < 80:
                             line_3.append(lines[item])
                             line = lines[item]
-                            k = (line[0][3] - line[0][1]) / (line[0][2] - line[0][0])
+                            k = (line[0][3] - line[0][1]) / (
+                                line[0][2] - line[0][0])
                             enlarge_size = 0
                             k_max = k
                             # tower 在线左侧
                             if x1_lst[i_tower] < line[0][0]:
-                                yy = int(k_max * (reserve_array.shape[1] - x1_lst[i_tower]) + y1_lst[i_tower])
+                                yy = int(k_max * (reserve_array.shape[1] -
+                                                  x1_lst[i_tower]) +
+                                         y1_lst[i_tower])
 
                                 if yy > reserve_array.shape[0]:
                                     print('stop')
-                                cv2.line(reserve_array, (x1_lst[i_tower], y1_lst[i_tower]), (reserve_array.shape[1], yy), (255, 255, 255), 3)
+                                cv2.line(reserve_array,
+                                         (x1_lst[i_tower], y1_lst[i_tower]),
+                                         (reserve_array.shape[1], yy),
+                                         (255, 255, 255), 3)
                             # tower在线的右侧
                             else:
-                                yy = int(k_max * (0 - x1_lst[i_tower]) + y1_lst[i_tower])
+                                yy = int(k_max * (0 - x1_lst[i_tower]) +
+                                         y1_lst[i_tower])
 
                                 if yy > reserve_array.shape[0]:
                                     print('stop')
-                                cv2.line(reserve_array, (x1_lst[i_tower], y1_lst[i_tower]), (0, yy), (255, 255, 255), 3)
+                                cv2.line(reserve_array,
+                                         (x1_lst[i_tower], y1_lst[i_tower]),
+                                         (0, yy), (255, 255, 255), 3)
 
                 for line in line_3:
                     pass
@@ -1490,12 +1996,16 @@ class RegionProtect:
 
         # 去掉tower区域
         for idx_item in range(len(x1_lst)):
-            points_array = np.array([[x1_lst[idx_item], y1_lst[idx_item]], [x1_lst[idx_item], y2_lst[idx_item]], [x2_lst[idx_item], y2_lst[idx_item]], [x2_lst[idx_item], y1_lst[idx_item]]])
+            points_array = np.array([[x1_lst[idx_item], y1_lst[idx_item]],
+                                     [x1_lst[idx_item], y2_lst[idx_item]],
+                                     [x2_lst[idx_item], y2_lst[idx_item]],
+                                     [x2_lst[idx_item], y1_lst[idx_item]]])
             # cv2.fillPoly(process_all_array, [points_array], (0, 0, 0))
             # cv2.fillPoly(process_all_array, [points_array], (255, 255, 255))
             # 防止这个区域会变成其他类别，后面会有tower修正
 
-            cv2.fillPoly(process_all_array, [min_rect_list[idx_item]], (0, 0, 0))
+            cv2.fillPoly(process_all_array, [min_rect_list[idx_item]],
+                         (0, 0, 0))
             cv2.fillPoly(segment_res, [min_rect_list[idx_item]], 6)
 
             # segment_res[y1_lst[idx_item]:y2_lst[idx_item],
@@ -1506,7 +2016,9 @@ class RegionProtect:
         # process error tower（误识别的塔需要剔除）
         for idx_n_item in range(len(x1_n_lst)):
             # 这里面做浅拷贝，为了能够让外参同步改变
-            error_tower_region = segment_res[y1_n_lst[idx_n_item]:y2_n_lst[idx_n_item], x1_n_lst[idx_n_item]:x2_n_lst[idx_n_item]]
+            error_tower_region = segment_res[
+                y1_n_lst[idx_n_item]:y2_n_lst[idx_n_item],
+                x1_n_lst[idx_n_item]:x2_n_lst[idx_n_item]]
             error_tower_region[error_tower_region == 6] = 0
 
         return process_array, process_all_array, x1_lst, x2_lst, y1_lst, y2_lst
@@ -1527,12 +2039,16 @@ class RegionProtect:
         imgEncodeJpg = cv2.imencode('.jpg', edges2)[1]
         dataEncodeJpg = np.array(imgEncodeJpg)
         imgDecodeJpg = cv2.imdecode(dataEncodeJpg, cv2.IMREAD_COLOR)
-        edges2, thresh2 = cv2.threshold(imgDecodeJpg[:, :, 0], 0, 255, cv2.THRESH_BINARY)
+        edges2, thresh2 = cv2.threshold(imgDecodeJpg[:, :, 0], 0, 255,
+                                        cv2.THRESH_BINARY)
         # 框选塔的区域，输出对应的坐标点
-        x1_lst, x2_lst, y1_lst, y2_lst, x1_n_lst, x2_n_lst, y1_n_lst, y2_n_lst, min_rect_list = self.find_rectangular_in_array_merge(mask_solo, reserve_array, ' ')
+        x1_lst, x2_lst, y1_lst, y2_lst, x1_n_lst, x2_n_lst, y1_n_lst, y2_n_lst, min_rect_list = self.find_rectangular_in_array_merge(
+            mask_solo, reserve_array, ' ')
         # 最终保护电线区域的array
-        process_array = np.zeros(thresh2.shape)  #copy.deepcopy(reserve_array) #
-        process_all_array = np.zeros(thresh2.shape)  #copy.deepcopy(reserve_array)#
+        process_array = np.zeros(
+            thresh2.shape)  #copy.deepcopy(reserve_array) #
+        process_all_array = np.zeros(
+            thresh2.shape)  #copy.deepcopy(reserve_array)#
         # 遍历所有的矩形框，找到距离当前位置最近的三个tower，对这个区域做直线提取
         # 这个位置循环可以加速
         for idx in range(len(x1_lst)):
@@ -1547,17 +2063,23 @@ class RegionProtect:
                 if idy != idx:
                     neigh_x = (x1_lst[idy] + x2_lst[idy]) // 2
                     neigh_y = (y1_lst[idy] + y2_lst[idy]) // 2
-                    distance_list.append(np.sqrt((cur_y - neigh_y)**2 + (cur_x - neigh_x)**2))
+                    distance_list.append(
+                        np.sqrt((cur_y - neigh_y)**2 + (cur_x - neigh_x)**2))
                 else:
                     distance_list.append(0)
-            sorted_id = sorted(range(len(distance_list)), key=lambda k: distance_list[k], reverse=False)
+            sorted_id = sorted(
+                range(len(distance_list)),
+                key=lambda k: distance_list[k],
+                reverse=False)
 
             for item in sorted_id[1:4]:
                 neigh_x = (x1_lst[item] + x2_lst[item]) // 2
                 neigh_y = (y1_lst[item] + y2_lst[item]) // 2
                 # 相邻塔的保护区域宽度由宽的塔决定
-                size_x = max(np.abs(x1_lst[item] - x2_lst[item]) // 2 + 30, cur_size_x)
-                size_y = max(np.abs(y1_lst[item] - y2_lst[item]) // 2 + 30, cur_size_y)
+                size_x = max(
+                    np.abs(x1_lst[item] - x2_lst[item]) // 2 + 30, cur_size_x)
+                size_y = max(
+                    np.abs(y1_lst[item] - y2_lst[item]) // 2 + 30, cur_size_y)
 
                 # 判断临近塔和当前塔的位置关系
                 k = (neigh_y - cur_y) / (neigh_x - cur_x)
@@ -1574,10 +2096,13 @@ class RegionProtect:
                     for ii in range(cur_y, neigh_y, flag):
                         for bb in range(-size_x, size_x):
                             # yyy=cur_y+bb#
-                            xxx = min(int(k * (ii - cur_y) + cur_x + bb), reserve_array.shape[1] - 1)
+                            xxx = min(
+                                int(k * (ii - cur_y) + cur_x + bb),
+                                reserve_array.shape[1] - 1)
                             if thresh2[ii, xxx] != 0:
                                 process_array[ii, xxx] = reserve_array[ii, xxx]
-                            process_all_array[ii, xxx] = 255  #reserve_array[ii, xxx]
+                            process_all_array[
+                                ii, xxx] = 255  #reserve_array[ii, xxx]
                             # rbg_array[ii, xxx, :] = 0  # 255
                             thresh2[ii, xxx] = 0
 
@@ -1591,10 +2116,13 @@ class RegionProtect:
                     for ii in range(cur_x, neigh_x, flag):
                         for bb in range(-size_y, size_y):
                             # yyy=cur_y+bb#
-                            yyy = min(int(k * (ii - cur_x) + cur_y + bb), reserve_array.shape[0] - 1)
+                            yyy = min(
+                                int(k * (ii - cur_x) + cur_y + bb),
+                                reserve_array.shape[0] - 1)
                             if thresh2[yyy, ii] != 0:
                                 process_array[yyy, ii] = reserve_array[yyy, ii]
-                            process_all_array[yyy, ii] = 255  #reserve_array[yyy, ii]
+                            process_all_array[
+                                yyy, ii] = 255  #reserve_array[yyy, ii]
                             # rbg_array[yyy, ii, :] = 0  # 255
                             thresh2[yyy, ii] = 0
         # cv2.imwrite('/data/libin/part15/z132_10000_12000/uio.png',thresh2)
@@ -1609,7 +2137,13 @@ class RegionProtect:
             for i in np.arange(0, thresh2.shape[0], 10000):
                 for j in np.arange(0, thresh2.shape[1], 10000):
                     process_array2 = thresh2[i:i + 10000, j:j + 10000]
-                    lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 60, minLineLength=180, maxLineGap=10)
+                    lines = cv2.HoughLinesP(
+                        np.uint8(process_array2),
+                        1,
+                        np.pi / 180,
+                        60,
+                        minLineLength=180,
+                        maxLineGap=10)
                     # lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 30, minLineLength=100,
                     #                         maxLineGap=80)
                     distance_cout = []
@@ -1618,122 +2152,263 @@ class RegionProtect:
                     line_3 = []
 
                     for i_tower in range(len(x1_lst)):
-                        y_tower_center = (y2_lst[i_tower] + y1_lst[i_tower]) // 2
-                        x_tower_center = (x2_lst[i_tower] + x1_lst[i_tower]) // 2
-                        dis_max_thres = max(np.abs(y2_lst[i_tower] - y1_lst[i_tower]) // 2, np.abs(x2_lst[i_tower] - x1_lst[i_tower]) // 2) + 30
+                        y_tower_center = (y2_lst[i_tower] +
+                                          y1_lst[i_tower]) // 2
+                        x_tower_center = (x2_lst[i_tower] +
+                                          x1_lst[i_tower]) // 2
+                        dis_max_thres = max(
+                            np.abs(y2_lst[i_tower] - y1_lst[i_tower]) // 2,
+                            np.abs(x2_lst[i_tower] - x1_lst[i_tower]) //
+                            2) + 30
                         if lines is not None:
                             distance_cout = []
                             for line in lines:
-                                distance_cout.append((line[0][3] - line[0][1])**2 + (line[0][2] - line[0][0])**2)
-                                k_gradient.append((line[0][3] - line[0][1]) / (line[0][2] - line[0][0]))
-                            sorted_id = sorted(range(len(distance_cout)), key=lambda k: distance_cout[k], reverse=True)
+                                distance_cout.append(
+                                    (line[0][3] - line[0][1])**2 +
+                                    (line[0][2] - line[0][0])**2)
+                                k_gradient.append((line[0][3] - line[0][1]) /
+                                                  (line[0][2] - line[0][0]))
+                            sorted_id = sorted(
+                                range(len(distance_cout)),
+                                key=lambda k: distance_cout[k],
+                                reverse=True)
 
                             # 选取最长的15条线
                             # for item in sorted_id[:15]:
                             for item in sorted_id[:20]:
                                 line_2.append(lines[item])
                                 # 当前tower到当前线的距离
-                                dis = self.get_distance_point2line([x_tower_center, y_tower_center], [lines[item][0][0] + j, lines[item][0][1] + i, lines[item][0][2] + j, lines[item][0][3] + i])
+                                dis = self.get_distance_point2line(
+                                    [x_tower_center, y_tower_center], [
+                                        lines[item][0][0] + j,
+                                        lines[item][0][1] + i,
+                                        lines[item][0][2] + j,
+                                        lines[item][0][3] + i
+                                    ])
 
                                 # 后面可以限制，每根线在一个塔上
                                 if dis < dis_max_thres:
                                     line_3.append(lines[item])
                                     line = lines[item]
-                                    k = (line[0][3] - line[0][1]) / (line[0][2] - line[0][0])
+                                    k = (line[0][3] - line[0][1]) / (
+                                        line[0][2] - line[0][0])
                                     enlarge_size = 0
                                     k_max = k
                                     # tower 在线左侧
                                     if x1_lst[i_tower] < (line[0][0] + j):
-                                        yy = int(k_max * (reserve_array.shape[1] - x1_lst[i_tower]) + y1_lst[i_tower])
+                                        yy = int(k_max *
+                                                 (reserve_array.shape[1] -
+                                                  x1_lst[i_tower]) +
+                                                 y1_lst[i_tower])
                                         # if yy > rbg_array.shape[0]:
                                         #     print('stop')
-                                        if np.sqrt((line[0][1] - line[0][3])**2 + (line[0][0] - line[0][2])**2) > 800:
+                                        if np.sqrt(
+                                            (line[0][1] - line[0][3])**2 +
+                                            (line[0][0] -
+                                             line[0][2])**2) > 800:
                                             # cv2.line(rbg_array, (x1_lst[i_tower], y1_lst[i_tower]), (rbg_array.shape[1], yy),
                                             #          (255, 255, 255), 3)
                                             # 提取这片区域
                                             if np.abs(k) > 1:
                                                 # y axis fixed, == y_tower_center
                                                 # x range from x_tower_center  (-size_x, size_x)
-                                                k = (line[0][2] - line[0][0]) / (line[0][3] - line[0][1])
+                                                k = (line[0][2] -
+                                                     line[0][0]) / (
+                                                         line[0][3] -
+                                                         line[0][1])
                                                 flag = 1
                                                 # 4号区域
                                                 if k > 0:
                                                     # 这边应该可以直接fill填充来实现
-                                                    for ii in range(y_tower_center, reserve_array.shape[0], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            y_tower_center,
+                                                            reserve_array.
+                                                            shape[0], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
                                                 else:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
 
                                             else:
                                                 # x axis fixed, == x_tower_center
                                                 # y range from y_tower_center  (-size_y, size_y)
                                                 flag = 1
                                                 if k > 0:
-                                                    for ii in range(x_tower_center, reserve_array.shape[1], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
-                                                            if yyy < (reserve_array.shape[0]):
-                                                                flag_array[yyy, ii] = 1
+                                                    for ii in range(
+                                                            x_tower_center,
+                                                            reserve_array.
+                                                            shape[1], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
+                                                            if yyy < (
+                                                                    reserve_array
+                                                                    .shape[0]):
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
                                                 else:
-                                                    for ii in range(x_tower_center, reserve_array.shape[1], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
+                                                    for ii in range(
+                                                            x_tower_center,
+                                                            reserve_array.
+                                                            shape[1], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
                                                             if yyy > 0:
-                                                                flag_array[yyy, ii] = 1
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
 
                                     # tower在线的右侧
                                     else:
-                                        yy = int(k_max * (0 - x1_lst[i_tower]) + y1_lst[i_tower])
+                                        yy = int(k_max *
+                                                 (0 - x1_lst[i_tower]) +
+                                                 y1_lst[i_tower])
                                         # if yy > rbg_array.shape[0]:
                                         #     print('stop')
-                                        if np.sqrt((line[0][1] - line[0][3])**2 + (line[0][0] - line[0][2])**2) > 800:
+                                        if np.sqrt(
+                                            (line[0][1] - line[0][3])**2 +
+                                            (line[0][0] -
+                                             line[0][2])**2) > 800:
                                             # cv2.line(rbg_array, (x1_lst[i_tower], y1_lst[i_tower]), (0, yy),
                                             #          (255, 255, 255), 3)
                                             if np.abs(k) > 1:
                                                 # y axis fixed, == y_tower_center
                                                 # x range from x_tower_center  (-size_x, size_x)
-                                                k = (line[0][2] - line[0][0]) / (line[0][3] - line[0][1])
+                                                k = (line[0][2] -
+                                                     line[0][0]) / (
+                                                         line[0][3] -
+                                                         line[0][1])
                                                 flag = 1
                                                 if k > 0:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
                                                             if xxx > 0:
-                                                                flag_array[ii, xxx] = 1
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
                                                 else:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
 
                                             else:
                                                 # x axis fixed, == x_tower_center
                                                 # y range from y_tower_center  (-size_y, size_y)
                                                 flag = 1
                                                 if k < 0:
-                                                    for ii in range(0, x_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
-                                                            if yyy < (reserve_array.shape[0]):
-                                                                flag_array[yyy, ii] = 1
+                                                    for ii in range(
+                                                            0, x_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
+                                                            if yyy < (
+                                                                    reserve_array
+                                                                    .shape[0]):
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
                                                 else:
-                                                    for ii in range(0, x_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
+                                                    for ii in range(
+                                                            0, x_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
                                                             if yyy > 0:
-                                                                flag_array[yyy, ii] = 1
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
 
                         # 取最长的几条线
                         for line in line_3:
@@ -1743,7 +2418,13 @@ class RegionProtect:
                                 pass
         else:
             process_array2 = thresh2
-            lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 60, minLineLength=180, maxLineGap=10)
+            lines = cv2.HoughLinesP(
+                np.uint8(process_array2),
+                1,
+                np.pi / 180,
+                60,
+                minLineLength=180,
+                maxLineGap=10)
             distance_cout = []
             k_gradient = []
             line_2 = []
@@ -1757,35 +2438,50 @@ class RegionProtect:
                 if lines is not None:
                     distance_cout = []
                     for line in lines:
-                        distance_cout.append((line[0][3] - line[0][1])**2 + (line[0][2] - line[0][0])**2)
-                        k_gradient.append((line[0][3] - line[0][1]) / (line[0][2] - line[0][0]))
-                    sorted_id = sorted(range(len(distance_cout)), key=lambda k: distance_cout[k], reverse=True)
+                        distance_cout.append((line[0][3] - line[0][1])**2 +
+                                             (line[0][2] - line[0][0])**2)
+                        k_gradient.append((line[0][3] - line[0][1]) /
+                                          (line[0][2] - line[0][0]))
+                    sorted_id = sorted(
+                        range(len(distance_cout)),
+                        key=lambda k: distance_cout[k],
+                        reverse=True)
 
                     # 选取最长的15条线
                     for item in sorted_id[:15]:
                         line_2.append(lines[item])
                         # 当前tower到当前线的距离
-                        dis = self.get_distance_point2line([x_tower_center, y_tower_center], lines[item][0])
+                        dis = self.get_distance_point2line(
+                            [x_tower_center, y_tower_center], lines[item][0])
                         if dis < 80:
                             line_3.append(lines[item])
                             line = lines[item]
-                            k = (line[0][3] - line[0][1]) / (line[0][2] - line[0][0])
+                            k = (line[0][3] - line[0][1]) / (
+                                line[0][2] - line[0][0])
                             enlarge_size = 0
                             k_max = k
                             # tower 在线左侧
                             if x1_lst[i_tower] < line[0][0]:
-                                yy = int(k_max * (reserve_array.shape[1] - x1_lst[i_tower]) + y1_lst[i_tower])
+                                yy = int(k_max * (reserve_array.shape[1] -
+                                                  x1_lst[i_tower]) +
+                                         y1_lst[i_tower])
 
                                 if yy > reserve_array.shape[0]:
                                     print('stop')
-                                cv2.line(reserve_array, (x1_lst[i_tower], y1_lst[i_tower]), (reserve_array.shape[1], yy), (255, 255, 255), 3)
+                                cv2.line(reserve_array,
+                                         (x1_lst[i_tower], y1_lst[i_tower]),
+                                         (reserve_array.shape[1], yy),
+                                         (255, 255, 255), 3)
                             # tower在线的右侧
                             else:
-                                yy = int(k_max * (0 - x1_lst[i_tower]) + y1_lst[i_tower])
+                                yy = int(k_max * (0 - x1_lst[i_tower]) +
+                                         y1_lst[i_tower])
 
                                 if yy > reserve_array.shape[0]:
                                     print('stop')
-                                cv2.line(reserve_array, (x1_lst[i_tower], y1_lst[i_tower]), (0, yy), (255, 255, 255), 3)
+                                cv2.line(reserve_array,
+                                         (x1_lst[i_tower], y1_lst[i_tower]),
+                                         (0, yy), (255, 255, 255), 3)
 
                 for line in line_3:
                     pass
@@ -1801,12 +2497,16 @@ class RegionProtect:
 
         # 去掉tower区域
         for idx_item in range(len(x1_lst)):
-            points_array = np.array([[x1_lst[idx_item], y1_lst[idx_item]], [x1_lst[idx_item], y2_lst[idx_item]], [x2_lst[idx_item], y2_lst[idx_item]], [x2_lst[idx_item], y1_lst[idx_item]]])
+            points_array = np.array([[x1_lst[idx_item], y1_lst[idx_item]],
+                                     [x1_lst[idx_item], y2_lst[idx_item]],
+                                     [x2_lst[idx_item], y2_lst[idx_item]],
+                                     [x2_lst[idx_item], y1_lst[idx_item]]])
             # cv2.fillPoly(process_all_array, [points_array], (0, 0, 0))
             # cv2.fillPoly(process_all_array, [points_array], (255, 255, 255))
             # 防止这个区域会变成其他类别，后面会有tower修正
 
-            cv2.fillPoly(process_all_array, [min_rect_list[idx_item]], (0, 0, 0))
+            cv2.fillPoly(process_all_array, [min_rect_list[idx_item]],
+                         (0, 0, 0))
             cv2.fillPoly(segment_res, [min_rect_list[idx_item]], 6)
 
             # segment_res[y1_lst[idx_item]:y2_lst[idx_item],
@@ -1817,7 +2517,9 @@ class RegionProtect:
         # process error tower
         for idx_n_item in range(len(x1_n_lst)):
             # 这里面做浅拷贝，为了能够让外参同步改变
-            error_tower_region = segment_res[y1_n_lst[idx_n_item]:y2_n_lst[idx_n_item], x1_n_lst[idx_n_item]:x2_n_lst[idx_n_item]]
+            error_tower_region = segment_res[
+                y1_n_lst[idx_n_item]:y2_n_lst[idx_n_item],
+                x1_n_lst[idx_n_item]:x2_n_lst[idx_n_item]]
             error_tower_region[error_tower_region == 6] = 0
 
         return process_array, process_all_array, x1_lst, x2_lst, y1_lst, y2_lst
@@ -1838,9 +2540,11 @@ class RegionProtect:
         imgEncodeJpg = cv2.imencode('.jpg', edges2)[1]
         dataEncodeJpg = np.array(imgEncodeJpg)
         imgDecodeJpg = cv2.imdecode(dataEncodeJpg, cv2.IMREAD_COLOR)
-        edges2, thresh2 = cv2.threshold(imgDecodeJpg[:, :, 0], 0, 255, cv2.THRESH_BINARY)
+        edges2, thresh2 = cv2.threshold(imgDecodeJpg[:, :, 0], 0, 255,
+                                        cv2.THRESH_BINARY)
         # 框选塔的区域，输出对应的坐标点
-        x1_lst, x2_lst, y1_lst, y2_lst = self.find_rectangular_in_array(mask_solo, thresh2, ' ')
+        x1_lst, x2_lst, y1_lst, y2_lst = self.find_rectangular_in_array(
+            mask_solo, thresh2, ' ')
         # 最终保护电线区域的array
         process_array = np.zeros(thresh2.shape)
         process_all_array = np.zeros(thresh2.shape)
@@ -1855,10 +2559,14 @@ class RegionProtect:
                 if idy != idx:
                     neigh_x = (x1_lst[idy] + x2_lst[idy]) // 2
                     neigh_y = (y1_lst[idy] + y2_lst[idy]) // 2
-                    distance_list.append(np.sqrt((cur_y - neigh_y)**2 + (cur_x - neigh_x)**2))
+                    distance_list.append(
+                        np.sqrt((cur_y - neigh_y)**2 + (cur_x - neigh_x)**2))
                 else:
                     distance_list.append(0)
-            sorted_id = sorted(range(len(distance_list)), key=lambda k: distance_list[k], reverse=False)
+            sorted_id = sorted(
+                range(len(distance_list)),
+                key=lambda k: distance_list[k],
+                reverse=False)
 
             for item in sorted_id[1:4]:
                 neigh_x = (x1_lst[item] + x2_lst[item]) // 2
@@ -1879,10 +2587,13 @@ class RegionProtect:
                     for ii in range(cur_y, neigh_y, flag):
                         for bb in range(-size_x, size_x):
                             # yyy=cur_y+bb#
-                            xxx = min(int(k * (ii - cur_y) + cur_x + bb), reserve_array.shape[1] - 1)
+                            xxx = min(
+                                int(k * (ii - cur_y) + cur_x + bb),
+                                reserve_array.shape[1] - 1)
                             if thresh2[ii, xxx] != 0:
                                 process_array[ii, xxx] = reserve_array[ii, xxx]
-                                process_all_array[ii, xxx] = 255  #reserve_array[ii, xxx]
+                                process_all_array[
+                                    ii, xxx] = 255  #reserve_array[ii, xxx]
                             # rbg_array[ii, xxx, :] = 0  # 255
                             thresh2[ii, xxx] = 0
 
@@ -1896,10 +2607,13 @@ class RegionProtect:
                     for ii in range(cur_x, neigh_x, flag):
                         for bb in range(-size_y, size_y):
                             # yyy=cur_y+bb#
-                            yyy = min(int(k * (ii - cur_x) + cur_y + bb), reserve_array.shape[0] - 1)
+                            yyy = min(
+                                int(k * (ii - cur_x) + cur_y + bb),
+                                reserve_array.shape[0] - 1)
                             if thresh2[yyy, ii] != 0:
                                 process_array[yyy, ii] = reserve_array[yyy, ii]
-                                process_all_array[yyy, ii] = 255  #reserve_array[yyy, ii]
+                                process_all_array[
+                                    yyy, ii] = 255  #reserve_array[yyy, ii]
                             # rbg_array[yyy, ii, :] = 0  # 255
                             thresh2[yyy, ii] = 0
 
@@ -1913,7 +2627,13 @@ class RegionProtect:
             for i in np.arange(0, thresh2.shape[0], 10000):
                 for j in np.arange(0, thresh2.shape[1], 10000):
                     process_array2 = thresh2[i:i + 10000, j:j + 10000]
-                    lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 60, minLineLength=180, maxLineGap=10)
+                    lines = cv2.HoughLinesP(
+                        np.uint8(process_array2),
+                        1,
+                        np.pi / 180,
+                        60,
+                        minLineLength=180,
+                        maxLineGap=10)
                     # lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 30, minLineLength=100,
                     #                         maxLineGap=80)
 
@@ -1923,83 +2643,170 @@ class RegionProtect:
                     line_3 = []
 
                     for i_tower in range(len(x1_lst)):
-                        y_tower_center = (y2_lst[i_tower] + y1_lst[i_tower]) // 2
-                        x_tower_center = (x2_lst[i_tower] + x1_lst[i_tower]) // 2
-                        dis_max_thres = max(np.abs(y2_lst[i_tower] - y1_lst[i_tower]) // 2, np.abs(x2_lst[i_tower] - x1_lst[i_tower]) // 2) + 30
+                        y_tower_center = (y2_lst[i_tower] +
+                                          y1_lst[i_tower]) // 2
+                        x_tower_center = (x2_lst[i_tower] +
+                                          x1_lst[i_tower]) // 2
+                        dis_max_thres = max(
+                            np.abs(y2_lst[i_tower] - y1_lst[i_tower]) // 2,
+                            np.abs(x2_lst[i_tower] - x1_lst[i_tower]) //
+                            2) + 30
                         if lines is not None:
                             distance_cout = []
                             for line in lines:
-                                distance_cout.append((line[0][3] - line[0][1])**2 + (line[0][2] - line[0][0])**2)
-                                k_gradient.append((line[0][3] - line[0][1]) / (line[0][2] - line[0][0]))
-                            sorted_id = sorted(range(len(distance_cout)), key=lambda k: distance_cout[k], reverse=True)
+                                distance_cout.append(
+                                    (line[0][3] - line[0][1])**2 +
+                                    (line[0][2] - line[0][0])**2)
+                                k_gradient.append((line[0][3] - line[0][1]) /
+                                                  (line[0][2] - line[0][0]))
+                            sorted_id = sorted(
+                                range(len(distance_cout)),
+                                key=lambda k: distance_cout[k],
+                                reverse=True)
 
                             # 选取最长的15条线
                             for item in sorted_id[:15]:
                                 line_2.append(lines[item])
                                 # 当前tower到当前线的距离
-                                dis = self.get_distance_point2line([x_tower_center, y_tower_center], [lines[item][0][0] + j, lines[item][0][1] + i, lines[item][0][2] + j, lines[item][0][3] + i])
+                                dis = self.get_distance_point2line(
+                                    [x_tower_center, y_tower_center], [
+                                        lines[item][0][0] + j,
+                                        lines[item][0][1] + i,
+                                        lines[item][0][2] + j,
+                                        lines[item][0][3] + i
+                                    ])
 
                                 # 后面可以限制，每根线在一个塔上
                                 if dis < dis_max_thres:
                                     line_3.append(lines[item])
                                     line = lines[item]
-                                    k = (line[0][3] - line[0][1]) / (line[0][2] - line[0][0])
+                                    k = (line[0][3] - line[0][1]) / (
+                                        line[0][2] - line[0][0])
                                     enlarge_size = 0
                                     k_max = k
                                     # tower 在线左侧
                                     if x1_lst[i_tower] < (line[0][0] + j):
-                                        yy = int(k_max * (reserve_array.shape[1] - x1_lst[i_tower]) + y1_lst[i_tower])
+                                        yy = int(k_max *
+                                                 (reserve_array.shape[1] -
+                                                  x1_lst[i_tower]) +
+                                                 y1_lst[i_tower])
                                         # if yy > rbg_array.shape[0]:
                                         #     print('stop')
-                                        if np.sqrt((line[0][1] - line[0][3])**2 + (line[0][0] - line[0][2])**2) > 800:
+                                        if np.sqrt(
+                                            (line[0][1] - line[0][3])**2 +
+                                            (line[0][0] -
+                                             line[0][2])**2) > 800:
                                             # cv2.line(rbg_array, (x1_lst[i_tower], y1_lst[i_tower]), (rbg_array.shape[1], yy),
                                             #          (255, 255, 255), 3)
                                             # 提取这片区域
                                             if np.abs(k) > 1:
                                                 # y axis fixed, == y_tower_center
                                                 # x range from x_tower_center  (-size_x, size_x)
-                                                k = (line[0][2] - line[0][0]) / (line[0][3] - line[0][1])
+                                                k = (line[0][2] -
+                                                     line[0][0]) / (
+                                                         line[0][3] -
+                                                         line[0][1])
                                                 flag = 1
                                                 # 4号区域
                                                 if k > 0:
                                                     # 这边应该可以直接fill填充来实现
-                                                    for ii in range(y_tower_center, reserve_array.shape[0], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            y_tower_center,
+                                                            reserve_array.
+                                                            shape[0], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
                                                 else:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
 
                                             else:
                                                 # x axis fixed, == x_tower_center
                                                 # y range from y_tower_center  (-size_y, size_y)
                                                 flag = 1
                                                 if k > 0:
-                                                    for ii in range(x_tower_center, reserve_array.shape[1], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
-                                                            if yyy < (reserve_array.shape[0]):
-                                                                flag_array[yyy, ii] = 1
+                                                    for ii in range(
+                                                            x_tower_center,
+                                                            reserve_array.
+                                                            shape[1], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
+                                                            if yyy < (
+                                                                    reserve_array
+                                                                    .shape[0]):
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
                                                 else:
-                                                    for ii in range(x_tower_center, reserve_array.shape[1], flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
+                                                    for ii in range(
+                                                            x_tower_center,
+                                                            reserve_array.
+                                                            shape[1], flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
                                                             if yyy > 0:
-                                                                flag_array[yyy, ii] = 1
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
 
                                     # tower在线的右侧
                                     else:
-                                        yy = int(k_max * (0 - x1_lst[i_tower]) + y1_lst[i_tower])
+                                        yy = int(k_max *
+                                                 (0 - x1_lst[i_tower]) +
+                                                 y1_lst[i_tower])
                                         # if yy > rbg_array.shape[0]:
                                         #     print('stop')
-                                        if np.sqrt((line[0][1] - line[0][3])**2 + (line[0][0] - line[0][2])**2) > 800:
+                                        if np.sqrt(
+                                            (line[0][1] - line[0][3])**2 +
+                                            (line[0][0] -
+                                             line[0][2])**2) > 800:
 
                                             # cv2.line(rbg_array, (x1_lst[i_tower], y1_lst[i_tower]), (0, yy),
                                             #          (255, 255, 255), 3)
@@ -2007,39 +2814,93 @@ class RegionProtect:
                                             if np.abs(k) > 1:
                                                 # y axis fixed, == y_tower_center
                                                 # x range from x_tower_center  (-size_x, size_x)
-                                                k = (line[0][2] - line[0][0]) / (line[0][3] - line[0][1])
+                                                k = (line[0][2] -
+                                                     line[0][0]) / (
+                                                         line[0][3] -
+                                                         line[0][1])
                                                 flag = 1
                                                 if k > 0:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
                                                             if xxx > 0:
-                                                                flag_array[ii, xxx] = 1
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
                                                 else:
-                                                    for ii in range(0, y_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
+                                                    for ii in range(
+                                                            0, y_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
                                                             # yyy=cur_y+bb#
-                                                            xxx = int(k * (ii - y_tower_center) + x_tower_center + bb)
-                                                            if xxx < reserve_array.shape[1]:
-                                                                flag_array[ii, xxx] = 1
+                                                            xxx = int(
+                                                                k *
+                                                                (ii -
+                                                                 y_tower_center
+                                                                 ) +
+                                                                x_tower_center
+                                                                + bb)
+                                                            if xxx < reserve_array.shape[
+                                                                    1]:
+                                                                flag_array[
+                                                                    ii,
+                                                                    xxx] = 1
 
                                             else:
                                                 # x axis fixed, == x_tower_center
                                                 # y range from y_tower_center  (-size_y, size_y)
                                                 flag = 1
                                                 if k < 0:
-                                                    for ii in range(0, x_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
-                                                            if yyy < (reserve_array.shape[0]):
-                                                                flag_array[yyy, ii] = 1
+                                                    for ii in range(
+                                                            0, x_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
+                                                            if yyy < (
+                                                                    reserve_array
+                                                                    .shape[0]):
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
                                                 else:
-                                                    for ii in range(0, x_tower_center, flag):
-                                                        for bb in range(-dis_max_thres, dis_max_thres):
-                                                            yyy = int(k_max * (ii - x_tower_center) + y_tower_center + bb)
+                                                    for ii in range(
+                                                            0, x_tower_center,
+                                                            flag):
+                                                        for bb in range(
+                                                                -dis_max_thres,
+                                                                dis_max_thres):
+                                                            yyy = int(
+                                                                k_max *
+                                                                (ii -
+                                                                 x_tower_center
+                                                                 ) +
+                                                                y_tower_center
+                                                                + bb)
                                                             if yyy > 0:
-                                                                flag_array[yyy, ii] = 1
+                                                                flag_array[
+                                                                    yyy,
+                                                                    ii] = 1
 
                         # 取最长的几条线
                         for line in line_3:
@@ -2049,7 +2910,13 @@ class RegionProtect:
                                 pass
         else:
             process_array2 = thresh2
-            lines = cv2.HoughLinesP(np.uint8(process_array2), 1, np.pi / 180, 60, minLineLength=180, maxLineGap=10)
+            lines = cv2.HoughLinesP(
+                np.uint8(process_array2),
+                1,
+                np.pi / 180,
+                60,
+                minLineLength=180,
+                maxLineGap=10)
             distance_cout = []
             k_gradient = []
             line_2 = []
@@ -2063,35 +2930,50 @@ class RegionProtect:
                 if lines is not None:
                     distance_cout = []
                     for line in lines:
-                        distance_cout.append((line[0][3] - line[0][1])**2 + (line[0][2] - line[0][0])**2)
-                        k_gradient.append((line[0][3] - line[0][1]) / (line[0][2] - line[0][0]))
-                    sorted_id = sorted(range(len(distance_cout)), key=lambda k: distance_cout[k], reverse=True)
+                        distance_cout.append((line[0][3] - line[0][1])**2 +
+                                             (line[0][2] - line[0][0])**2)
+                        k_gradient.append((line[0][3] - line[0][1]) /
+                                          (line[0][2] - line[0][0]))
+                    sorted_id = sorted(
+                        range(len(distance_cout)),
+                        key=lambda k: distance_cout[k],
+                        reverse=True)
 
                     # 选取最长的15条线
                     for item in sorted_id[:15]:
                         line_2.append(lines[item])
                         # 当前tower到当前线的距离
-                        dis = self.get_distance_point2line([x_tower_center, y_tower_center], lines[item][0])
+                        dis = self.get_distance_point2line(
+                            [x_tower_center, y_tower_center], lines[item][0])
                         if dis < 80:
                             line_3.append(lines[item])
                             line = lines[item]
-                            k = (line[0][3] - line[0][1]) / (line[0][2] - line[0][0])
+                            k = (line[0][3] - line[0][1]) / (
+                                line[0][2] - line[0][0])
                             enlarge_size = 0
                             k_max = k
                             # tower 在线左侧
                             if x1_lst[i_tower] < line[0][0]:
-                                yy = int(k_max * (reserve_array.shape[1] - x1_lst[i_tower]) + y1_lst[i_tower])
+                                yy = int(k_max * (reserve_array.shape[1] -
+                                                  x1_lst[i_tower]) +
+                                         y1_lst[i_tower])
 
                                 if yy > reserve_array.shape[0]:
                                     print('stop')
-                                cv2.line(reserve_array, (x1_lst[i_tower], y1_lst[i_tower]), (reserve_array.shape[1], yy), (255, 255, 255), 3)
+                                cv2.line(reserve_array,
+                                         (x1_lst[i_tower], y1_lst[i_tower]),
+                                         (reserve_array.shape[1], yy),
+                                         (255, 255, 255), 3)
                             # tower在线的右侧
                             else:
-                                yy = int(k_max * (0 - x1_lst[i_tower]) + y1_lst[i_tower])
+                                yy = int(k_max * (0 - x1_lst[i_tower]) +
+                                         y1_lst[i_tower])
 
                                 if yy > reserve_array.shape[0]:
                                     print('stop')
-                                cv2.line(reserve_array, (x1_lst[i_tower], y1_lst[i_tower]), (0, yy), (255, 255, 255), 3)
+                                cv2.line(reserve_array,
+                                         (x1_lst[i_tower], y1_lst[i_tower]),
+                                         (0, yy), (255, 255, 255), 3)
 
                 for line in line_3:
                     pass
@@ -2107,7 +2989,10 @@ class RegionProtect:
 
         # 去掉tower区域
         for idx_item in range(len(x1_lst)):
-            points_array = np.array([[x1_lst[idx_item], y1_lst[idx_item]], [x1_lst[idx_item], y2_lst[idx_item]], [x2_lst[idx_item], y2_lst[idx_item]], [x2_lst[idx_item], y1_lst[idx_item]]])
+            points_array = np.array([[x1_lst[idx_item], y1_lst[idx_item]],
+                                     [x1_lst[idx_item], y2_lst[idx_item]],
+                                     [x2_lst[idx_item], y2_lst[idx_item]],
+                                     [x2_lst[idx_item], y1_lst[idx_item]]])
             cv2.fillPoly(process_all_array, [points_array], (0, 0, 0))
         process_all_array = process_all_array[:, :, 0]
 
@@ -2145,7 +3030,8 @@ def write_dwg(imgg, segment_res, dwg_file, a, b, c, d, e, f, return_array):
     build_list = []
 
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     thresh2 = thresh2[:, :, np.newaxis].repeat(3, axis=-1)
     cont_num = 1
     for points in contours:
@@ -2164,24 +3050,32 @@ def write_dwg(imgg, segment_res, dwg_file, a, b, c, d, e, f, return_array):
         # 因为这里面包含了，图像本身那个最大的框，所以用了if，来剔除那个图像本身的值。
         if x != 0 or y != 0 or w != thresh2.shape[1] or h != thresh2.shape[0]:
             # box_array = np.array([[x,y],[x+w,y],[x+w,y+w],[x+w,y]])
-            box_array = np.array([[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
+            box_array = np.array([[x, y], [x + w, y], [x + w, y + h],
+                                  [x, y + h]])
             x_back, y_back = np.where((segment_res[y:y + h, x:x + w, 0] == 0))
-            x_building, y_building = np.where((segment_res[y:y + h, x:x + w, 0] == 1))
+            x_building, y_building = np.where((segment_res[y:y + h, x:x + w,
+                                                           0] == 1))
 
             # # 这里只是back和building合，后面可以road和building合
             ave_back = 0
             cont_back = 0
-            ave_back, cont_back = copy_acc2(return_array[y:y + h, x:x + w, :], x_back, y_back, ave_back, cont_back)
+            ave_back, cont_back = copy_acc2(return_array[y:y + h,
+                                                         x:x + w, :], x_back,
+                                            y_back, ave_back, cont_back)
             if cont_back > 0:
                 ave_back /= cont_back
 
             ave_building = 0
             cont_building = 0
-            ave_building, cont_building = copy_acc2(return_array[y:y + h, x:x + w, :], x_building, y_building, ave_building, cont_building)
+            ave_building, cont_building = copy_acc2(
+                return_array[y:y + h, x:x + w, :], x_building, y_building,
+                ave_building, cont_building)
             if cont_building > 0:
                 ave_building /= cont_building
             if (ave_back == 0) and (ave_building > 0):
-                tmp_array = return_array[y:y + h, x:x + w, :][[return_array[y:y + h, x:x + w, :] > 0]]
+                tmp_array = return_array[y:y + h, x:x + w, :][[
+                    return_array[y:y + h, x:x + w, :] > 0
+                ]]
                 if len(tmp_array) > 0:
                     ave_back = np.min(tmp_array)
             height_build = int(np.ceil(ave_building - ave_back))
@@ -2201,7 +3095,10 @@ def write_dwg(imgg, segment_res, dwg_file, a, b, c, d, e, f, return_array):
         for ii in range(len(box)):
             lo = a + b * box[ii][0] + c * box[ii][1]
             la = d + e * box[ii][0] + f * box[ii][1]
-            build_item = object_name + str(cont_num).rjust(3, '0') + '-' + str(ii + 1) + '-' + str(height_build) + ' ' + str(lo) + ' ' + str(la) + ' ' + str(ave_building)
+            build_item = object_name + str(cont_num).rjust(
+                3,
+                '0') + '-' + str(ii + 1) + '-' + str(height_build) + ' ' + str(
+                    lo) + ' ' + str(la) + ' ' + str(ave_building)
             build_list.append(build_item)
         cont_num += 1
 
@@ -2209,7 +3106,19 @@ def write_dwg(imgg, segment_res, dwg_file, a, b, c, d, e, f, return_array):
 
 
 @jit(nopython=True)
-def re_set_zero(xx, yy, zz, a, b, c, d, e, f, mask, height_diff_array_flag, idx_list, mode=True):
+def re_set_zero(xx,
+                yy,
+                zz,
+                a,
+                b,
+                c,
+                d,
+                e,
+                f,
+                mask,
+                height_diff_array_flag,
+                idx_list,
+                mode=True):
     '''
     导线保护区 2D to 3D
     Args:
@@ -2233,7 +3142,19 @@ def re_set_zero(xx, yy, zz, a, b, c, d, e, f, mask, height_diff_array_flag, idx_
 
 
 @jit(nopython=True)
-def re_set_7class(xx, yy, zz, a, b, c, d, e, f, mask, height_diff_array_flag, idx_list, mode=True):
+def re_set_7class(xx,
+                  yy,
+                  zz,
+                  a,
+                  b,
+                  c,
+                  d,
+                  e,
+                  f,
+                  mask,
+                  height_diff_array_flag,
+                  idx_list,
+                  mode=True):
     '''
     更新height_diff_array_flag,通过分割结果补齐非导线区域点云类别属性
     Args:
@@ -2257,7 +3178,8 @@ def re_set_7class(xx, yy, zz, a, b, c, d, e, f, mask, height_diff_array_flag, id
 
 
 @jit(nopython=True)
-def _batch_find_patch2(img, part_size, a, b, c, d, e, f, xx_line, yy_line, idx_line, xx, zz, hight_class):
+def _batch_find_patch2(img, part_size, a, b, c, d, e, f, xx_line, yy_line,
+                       idx_line, xx, zz, hight_class):
     # idx_list_all = List()
     # idx_list_all.append(0)
     for i in np.arange(0, img.shape[0], part_size):
@@ -2300,7 +3222,8 @@ def _batch_find_patch2(img, part_size, a, b, c, d, e, f, xx_line, yy_line, idx_l
 
             # 平面分块区域对应的点云idx
             for iii in range(len(xx_line)):
-                if (xx_line[iii] > lo_min) and (xx_line[iii] < lo_max) and (yy_line[iii] > la_min) and (yy_line[iii] < la_max):
+                if (xx_line[iii] > lo_min) and (xx_line[iii] < lo_max) and (
+                        yy_line[iii] > la_min) and (yy_line[iii] < la_max):
                     idx_list.append(idx_line[iii])
             idx_list = idx_list[1:]
             if len(idx_list) > 0:
@@ -2328,9 +3251,12 @@ def _batch_find_patch2(img, part_size, a, b, c, d, e, f, xx_line, yy_line, idx_l
                     for i_patch in patch_array:
                         if (i_patch < tmp_patch_value):
                             sum_cur_tmp += 1
-                        if (i_patch > tmp_patch_value) and (i_patch < (tmp_patch_value + h)):
+                        if (i_patch >
+                                tmp_patch_value) and (i_patch <
+                                                      (tmp_patch_value + h)):
                             count += 1
-                    if ((sum_cur_tmp / len(patch_array)) > 0.3) and (count == 0):
+                    if ((sum_cur_tmp / len(patch_array)) > 0.3) and (count
+                                                                     == 0):
                         break
                     # if np.sum((patch_array[:]>tmp_patch_value) and (patch_array[:]<(tmp_patch_value+h)))==0:
                     #     break
@@ -2377,7 +3303,8 @@ class XozFilter():
                     tmp_len += 1
                 else:
                     if tmp_len >= max_len:
-                        new_pos_list += zero_pos_list[item - tmp_len:item].tolist()
+                        new_pos_list += zero_pos_list[item -
+                                                      tmp_len:item].tolist()
                     tmp_len = 0
         return np.array(new_pos_list)  # zero_pos_list[]
 
@@ -2387,8 +3314,12 @@ class XozFilter():
             min_idx = 25
             max_idx = -min_idx
             tmp_sort_array = np.sort(patch_array[:, 1])
-            patch_array[:, 1][patch_array[:, 1] < tmp_sort_array[min_idx]] = tmp_sort_array[min_idx]
-            patch_array[:, 1][patch_array[:, 1] > tmp_sort_array[max_idx]] = tmp_sort_array[max_idx]
+            patch_array[:,
+                        1][patch_array[:, 1] <
+                           tmp_sort_array[min_idx]] = tmp_sort_array[min_idx]
+            patch_array[:,
+                        1][patch_array[:, 1] >
+                           tmp_sort_array[max_idx]] = tmp_sort_array[max_idx]
 
             # 位置1是高程z，位置0是x，patch_array是xoz平面分布的点
             patch_max = tmp_sort_array[-1]  #np.max(patch_array[:, 1])
@@ -2400,18 +3331,21 @@ class XozFilter():
         h = 2  #3#5 #这里分布高度设置成5米，可以调整
         layer_list = np.arange(patch_min, patch_max, h)
         layer_dict = {}
-        count_layer = (np.floor((patch_array[:, 1] - patch_min) / h)).astype(np.int32)
+        count_layer = (np.floor(
+            (patch_array[:, 1] - patch_min) / h)).astype(np.int32)
         # init dict
         for item in range(int(np.ceil((patch_max - patch_min) / h))):
             layer_dict[item] = np.sum(count_layer == item)
         # 如果存在很大梯度差的点，那么需要把地面点滤除
         if 0 in layer_dict.values():
             # thres_max_0就是分割线，上半部分是电线，下半部分是地面点
-            thres_max_0 = np.where(np.array(list(layer_dict.values())) == 0)[0][0]
+            thres_max_0 = np.where(
+                np.array(list(layer_dict.values())) == 0)[0][0]
             #找间距最大的
             # thres_max_0 = self.consititute_zero(np.where(np.array(list(layer_dict.values())) == 0)[0])
             # thres_max_0 = np.where(np.array(list(layer_dict.values())) == 0)[0][-1]
-            position_idx = np.where(patch_array[:, 1] < layer_list[thres_max_0])[0]
+            position_idx = np.where(
+                patch_array[:, 1] < layer_list[thres_max_0])[0]
             # reset_powerline[idx_x:idx_x + patch_x_size, idx_y:idx_y + patch_y_size, 0][
             #     return_array[idx_x:idx_x + patch_x_size, idx_y:idx_y + patch_y_size, 0] < layer_list[
             #         thres_max_0]] = 0
@@ -2427,8 +3361,12 @@ class XozFilter():
             min_idx = 25
             max_idx = -min_idx
             tmp_sort_array = np.sort(patch_array[:, 1])
-            patch_array[:, 1][patch_array[:, 1] < tmp_sort_array[min_idx]] = tmp_sort_array[min_idx]
-            patch_array[:, 1][patch_array[:, 1] > tmp_sort_array[max_idx]] = tmp_sort_array[max_idx]
+            patch_array[:,
+                        1][patch_array[:, 1] <
+                           tmp_sort_array[min_idx]] = tmp_sort_array[min_idx]
+            patch_array[:,
+                        1][patch_array[:, 1] >
+                           tmp_sort_array[max_idx]] = tmp_sort_array[max_idx]
 
         # 位置1是高程z，位置0是x，patch_array是xoz平面分布的点
         patch_max = np.max(patch_array[:, 1])
@@ -2437,7 +3375,8 @@ class XozFilter():
         h = 1  #2#3#5 #这里分布高度设置成5米，可以调整
         layer_list = np.arange(patch_min, patch_max, h)
         layer_dict = {}
-        count_layer = (np.floor((patch_array[:, 1] - patch_min) / h)).astype(np.int32)
+        count_layer = (np.floor(
+            (patch_array[:, 1] - patch_min) / h)).astype(np.int32)
         # init dict
         for item in range(int(np.ceil((patch_max - patch_min) / h))):
             layer_dict[item] = np.sum(count_layer == item)
@@ -2446,9 +3385,11 @@ class XozFilter():
             # thres_max_0就是分割线，上半部分是电线，下半部分是地面点
             # thres_max_0 = np.where(np.array(list(layer_dict.values())) == 0)[0][0]
             #找间距最大的(高程差最大的part)
-            thres_max_0 = self.consititute_zero(np.where(np.array(list(layer_dict.values())) == 0)[0])
+            thres_max_0 = self.consititute_zero(
+                np.where(np.array(list(layer_dict.values())) == 0)[0])
             # thres_max_0 = np.where(np.array(list(layer_dict.values())) == 0)[0][-1]
-            position_idx = np.where(patch_array[:, 1] < layer_list[thres_max_0])[0]
+            position_idx = np.where(
+                patch_array[:, 1] < layer_list[thres_max_0])[0]
             # reset_powerline[idx_x:idx_x + patch_x_size, idx_y:idx_y + patch_y_size, 0][
             #     return_array[idx_x:idx_x + patch_x_size, idx_y:idx_y + patch_y_size, 0] < layer_list[
             #         thres_max_0]] = 0
@@ -2463,8 +3404,12 @@ class XozFilter():
             min_idx = 25
             max_idx = -min_idx
             tmp_sort_array = np.sort(patch_array[:, 1])
-            patch_array[:, 1][patch_array[:, 1] < tmp_sort_array[min_idx]] = tmp_sort_array[min_idx]
-            patch_array[:, 1][patch_array[:, 1] > tmp_sort_array[max_idx]] = tmp_sort_array[max_idx]
+            patch_array[:,
+                        1][patch_array[:, 1] <
+                           tmp_sort_array[min_idx]] = tmp_sort_array[min_idx]
+            patch_array[:,
+                        1][patch_array[:, 1] >
+                           tmp_sort_array[max_idx]] = tmp_sort_array[max_idx]
 
         # 位置1是高程z，位置0是x，patch_array是xoz平面分布的点
         patch_max = np.max(patch_array[:, 1])
@@ -2473,7 +3418,8 @@ class XozFilter():
         h = 3  #2#3#5 #这里分布高度设置成5米，可以调整
         layer_list = np.arange(patch_min, patch_max, h)
         layer_dict = {}
-        count_layer = (np.floor((patch_array[:, 1] - patch_min) / h)).astype(np.int32)
+        count_layer = (np.floor(
+            (patch_array[:, 1] - patch_min) / h)).astype(np.int32)
         # init dict
         for item in range(int(np.ceil((patch_max - patch_min) / h))):
             layer_dict[item] = np.sum(count_layer == item)
@@ -2484,14 +3430,16 @@ class XozFilter():
             for i_zero in zero_list:
                 # 防止地面点被分成电线（假设保护区域里面地面点比电线点多）
                 # if np.sum(patch_array[:, 1] < (layer_list[i_zero]+h)) / patch_array.shape[0] > 0.3:
-                if np.sum(patch_array[:, 1] < (layer_list[i_zero])) / patch_array.shape[0] > 0.5:
+                if np.sum(patch_array[:, 1] <
+                          (layer_list[i_zero])) / patch_array.shape[0] > 0.5:
                     break
 
             thres_max_0 = i_zero  #np.where(np.array(list(layer_dict.values())) == 0)[0][0]
             #找间距最大的
             # thres_max_0 = self.consititute_zero(np.where(np.array(list(layer_dict.values())) == 0)[0])
             # thres_max_0 = np.where(np.array(list(layer_dict.values())) == 0)[0][-1]
-            position_idx = np.where(patch_array[:, 1] < layer_list[thres_max_0])[0]
+            position_idx = np.where(
+                patch_array[:, 1] < layer_list[thres_max_0])[0]
             # reset_powerline[idx_x:idx_x + patch_x_size, idx_y:idx_y + patch_y_size, 0][
             #     return_array[idx_x:idx_x + patch_x_size, idx_y:idx_y + patch_y_size, 0] < layer_list[
             #         thres_max_0]] = 0
@@ -2508,8 +3456,12 @@ class XozFilter():
             min_idx = 25
             max_idx = -min_idx
             tmp_sort_array = np.sort(patch_array[:, 1])
-            patch_array[:, 1][patch_array[:, 1] < tmp_sort_array[min_idx]] = tmp_sort_array[min_idx]
-            patch_array[:, 1][patch_array[:, 1] > tmp_sort_array[max_idx]] = tmp_sort_array[max_idx]
+            patch_array[:,
+                        1][patch_array[:, 1] <
+                           tmp_sort_array[min_idx]] = tmp_sort_array[min_idx]
+            patch_array[:,
+                        1][patch_array[:, 1] >
+                           tmp_sort_array[max_idx]] = tmp_sort_array[max_idx]
 
         # 位置1是高程z，位置0是x，patch_array是xoz平面分布的点
         patch_max = np.max(patch_array[:, 1])
@@ -2519,7 +3471,8 @@ class XozFilter():
         tmp_value = patch_min + h
         zero_list = []
         while tmp_value < patch_max:
-            tmp_array = patch_array[:, 1][(patch_array[:, 1] > (tmp_value - h)) & (patch_array[:, 1] < tmp_value)]
+            tmp_array = patch_array[:, 1][(patch_array[:, 1] > (tmp_value - h))
+                                          & (patch_array[:, 1] < tmp_value)]
             if len(tmp_array) > 0:
                 tmp_value = np.max(tmp_array) + h
             else:
@@ -2531,7 +3484,8 @@ class XozFilter():
             #     if np.sum(patch_array[:, 1] < i_zero) / patch_array.shape[0] > 0.5:
             #         break
             idx = 0
-            while (np.sum(patch_array[:, 1] < zero_list[idx]) / patch_array.shape[0] < 0.5):
+            while (np.sum(patch_array[:, 1] < zero_list[idx]) /
+                   patch_array.shape[0] < 0.5):
                 idx += 1
             position_idx = np.where(patch_array[:, 1] < zero_list[idx])[0]
         else:
@@ -2556,8 +3510,12 @@ class XozFilter():
             min_idx = 25
             max_idx = -min_idx
             tmp_sort_array = np.sort(patch_array[:, 1])
-            patch_array[:, 1][patch_array[:, 1] < tmp_sort_array[min_idx]] = tmp_sort_array[min_idx]
-            patch_array[:, 1][patch_array[:, 1] > tmp_sort_array[max_idx]] = tmp_sort_array[max_idx]
+            patch_array[:,
+                        1][patch_array[:, 1] <
+                           tmp_sort_array[min_idx]] = tmp_sort_array[min_idx]
+            patch_array[:,
+                        1][patch_array[:, 1] >
+                           tmp_sort_array[max_idx]] = tmp_sort_array[max_idx]
 
         # 位置1是高程z，位置0是x，patch_array是xoz平面分布的点
         patch_max = np.max(patch_array[:, 1])
@@ -2567,7 +3525,8 @@ class XozFilter():
         h = 0.5  #3#2#3#5 #这里分布高度设置成5米，可以调整
         layer_list = np.arange(patch_min, patch_max, h)
         layer_dict = {}
-        count_layer = (np.floor((patch_array[:, 1] - patch_min) / h)).astype(np.int32)
+        count_layer = (np.floor(
+            (patch_array[:, 1] - patch_min) / h)).astype(np.int32)
         # init dict
         for item in range(int(np.ceil((patch_max - patch_min) / h))):
             layer_dict[item] = np.sum(count_layer == item)
@@ -2581,14 +3540,16 @@ class XozFilter():
                     # 防止地面点被分成电线（假设保护区域里面地面点比电线点多）
                     # TODO zhao
                     # if np.sum(patch_array[:, 1] < (layer_list[i_zero]+h)) / patch_array.shape[0] > 0.3:
-                    if np.sum(patch_array[:, 1] < (layer_list[i_zero])) / patch_array.shape[0] > 0.3:
+                    if np.sum(patch_array[:, 1] < (
+                            layer_list[i_zero])) / patch_array.shape[0] > 0.3:
                         break
 
                 thres_max_0 = i_zero  #np.where(np.array(list(layer_dict.values())) == 0)[0][0]
                 #找间距最大的
                 # thres_max_0 = self.consititute_zero_v2(np.where(np.array(list(layer_dict.values())) == 0)[0])
                 # thres_max_0 = np.where(np.array(list(layer_dict.values())) == 0)[0][-1]
-                position_idx = np.where(patch_array[:, 1] < layer_list[thres_max_0])[0]
+                position_idx = np.where(
+                    patch_array[:, 1] < layer_list[thres_max_0])[0]
                 # reset_powerline[idx_x:idx_x + patch_x_size, idx_y:idx_y + patch_y_size, 0][
                 #     return_array[idx_x:idx_x + patch_x_size, idx_y:idx_y + patch_y_size, 0] < layer_list[
                 #         thres_max_0]] = 0
@@ -2601,7 +3562,8 @@ class XozFilter():
 
         return position_idx
 
-    def xoz_filter_modify(self, img, a, b, c, d, e, f, xx, yy, zz, hight_class):
+    def xoz_filter_modify(self, img, a, b, c, d, e, f, xx, yy, zz,
+                          hight_class):
         '''
         1.对保护区域提取横向和纵向部分，分开处理（防止纵向部分在截取后跨度范围太大）--直方图？按均值以上进行切分？遇到了困难
         2.横向部分，按x方向截取；（这里的x方式不是飞行方向，而是影像的x轴）
@@ -2657,11 +3619,16 @@ class XozFilter():
                 # lo_max = a + b * x_max + c * y_max
                 # la_max = d + e * x_max + f * y_max
                 # 平面分块区域对应的点云idx
-                idx_list = np.where((hight_class == 7) & (xx > lo_min) & (xx < lo_max) & (yy > la_min) & (yy < la_max))[0]
+                idx_list = np.where((hight_class == 7) & (xx > lo_min)
+                                    & (xx < lo_max) & (yy > la_min)
+                                    & (yy < la_max))[0]
                 # 将这些点投影到xoz平面
                 # 只有这个区域有满足条件的点，才进行投影操作，否则跳过
                 if len(idx_list) > 0:
-                    ddd = np.concatenate([xx[idx_list][:, np.newaxis], zz[idx_list][:, np.newaxis]], 1)
+                    ddd = np.concatenate([
+                        xx[idx_list][:, np.newaxis], zz[idx_list][:,
+                                                                  np.newaxis]
+                    ], 1)
                     all_point = np.array(ddd.tolist())
                     X = np.array(all_point)
                     idx_position = self.divide_layer_filter(ddd)
@@ -2675,7 +3642,8 @@ class XozFilter():
                     #         idx_position = np.where(clustering.labels_ == idx)[0]
                     #         hight_class[idx_list[idx_position]] = 0
 
-    def xoz_filter_modify_accelerate(self, img, a, b, c, d, e, f, xx, yy, zz, hight_class):
+    def xoz_filter_modify_accelerate(self, img, a, b, c, d, e, f, xx, yy, zz,
+                                     hight_class):
         '''
         李斌留下的注释
         1.对保护区域提取横向和纵向部分，分开处理（防止纵向部分在截取后跨度范围太大）--直方图？按均值以上进行切分？遇到了困难
@@ -2739,12 +3707,18 @@ class XozFilter():
                 # 平面分块区域对应的点云idx
                 # idx_list = np.where((hight_class == 7) & (xx > lo_min) & (xx < lo_max) & (yy > la_min) & (yy < la_max))[
                 #     0]
-                idx_list = idx_line[np.where((xx_line > lo_min) & (xx_line < lo_max) & (yy_line > la_min) & (yy_line < la_max))[0]]
+                idx_list = idx_line[np.where((xx_line > lo_min)
+                                             & (xx_line < lo_max)
+                                             & (yy_line > la_min)
+                                             & (yy_line < la_max))[0]]
 
                 # 将这些点投影到xoz平面
                 # 只有这个区域有满足条件的点，才进行投影操作，否则跳过
                 if len(idx_list) > 0:
-                    ddd = np.concatenate([xx[idx_list][:, np.newaxis], zz[idx_list][:, np.newaxis]], 1)
+                    ddd = np.concatenate([
+                        xx[idx_list][:, np.newaxis], zz[idx_list][:,
+                                                                  np.newaxis]
+                    ], 1)
                     # all_point = np.array(ddd.tolist())
                     # X = np.array(all_point)
                     # idx_position = self.divide_layer_filter_v3(ddd)
@@ -2757,7 +3731,8 @@ class XozFilter():
         # 1. Create a new header
         header = laspy.LasHeader(point_format=3, version="1.2")
         # header.add_extra_dim(laspy.ExtraBytesParams(name="random", type=np.int32))
-        header.add_extra_dim(laspy.ExtraBytesParams(name="classification", type=np.int32))
+        header.add_extra_dim(
+            laspy.ExtraBytesParams(name="classification", type=np.int32))
         header.add_extra_dim(laspy.ExtraBytesParams(name="dd", type=np.int32))
         header.offsets = np.min(my_data, axis=0)
         header.scales = np.array([0.1, 0.1, 0.1])
@@ -2782,7 +3757,8 @@ class XozFilter():
             f.writelines(item + os.linesep)
             # f.writelines(os.path.splitext(item)[0])
 
-    def save_seg_and_label(self, slice_point, slice_classification, save_xyz_file, save_label_file):
+    def save_seg_and_label(self, slice_point, slice_classification,
+                           save_xyz_file, save_label_file):
         '''
 
         Args:
@@ -2796,14 +3772,16 @@ class XozFilter():
         slice_point_list = []
         slice_label_list = []
         for idx in range(slice_point.shape[0]):
-            cur_str = '%.5f %.5f %.5f' % (slice_point[idx, 0], slice_point[idx, 1], slice_point[idx, 2])
+            cur_str = '%.5f %.5f %.5f' % (
+                slice_point[idx, 0], slice_point[idx, 1], slice_point[idx, 2])
             cur_label = '%d' % slice_classification[idx]
             slice_point_list.append(cur_str)
             slice_label_list.append(cur_label)
         self.write_json(slice_point_list, save_xyz_file)
         self.write_json(slice_label_list, save_label_file)
 
-    def xoz_slice(self, img, a, b, c, d, e, f, xx, yy, zz, hight_class, classification, cloud_point, title_name):
+    def xoz_slice(self, img, a, b, c, d, e, f, xx, yy, zz, hight_class,
+                  classification, cloud_point, title_name):
         '''
         1.对保护区域提取横向和纵向部分，分开处理（防止纵向部分在截取后跨度范围太大）--直方图？按均值以上进行切分？遇到了困难
         2.横向部分，按x方向截取；（这里的x方式不是飞行方向，而是影像的x轴）
@@ -2862,22 +3840,30 @@ class XozFilter():
                 # 平面分块区域对应的点云idx
                 # idx_list = np.where((hight_class == 7) & (xx > lo_min) & (xx < lo_max) & (yy > la_min) & (yy < la_max))[
                 #     0]
-                idx_list = idx_line[np.where((xx_line > lo_min) & (xx_line < lo_max) & (yy_line > la_min) & (yy_line < la_max))[0]]
+                idx_list = idx_line[np.where((xx_line > lo_min)
+                                             & (xx_line < lo_max)
+                                             & (yy_line > la_min)
+                                             & (yy_line < la_max))[0]]
 
                 # 将这些点投影到xoz平面
                 # 只有这个区域有满足条件的点，才进行投影操作，否则跳过
                 if len(idx_list) > 1000:
                     slice_classification = classification[idx_list]
-                    if (10 in slice_classification) or (11 in slice_classification) or (12 in slice_classification):
+                    if (10 in slice_classification) or (
+                            11 in slice_classification) or (
+                                12 in slice_classification):
                         slice_point = cloud_point[idx_list]
                         idx_x = i
                         idx_y = j
 
-                        save_xyz_file = "/data/libin/pointnet/songdianline3/%s/points/%s_slice%s_%s.pts" % (title_name, title_name, idx_x, idx_y)
+                        save_xyz_file = "/data/libin/pointnet/songdianline3/%s/points/%s_slice%s_%s.pts" % (
+                            title_name, title_name, idx_x, idx_y)
                         root_xyz_dir = os.path.dirname(save_xyz_file)
-                        save_label_file = "/data/libin/pointnet/songdianline3/%s/points_label/%s_slice%s_%s.pts" % (title_name, title_name, idx_x, idx_y)
+                        save_label_file = "/data/libin/pointnet/songdianline3/%s/points_label/%s_slice%s_%s.pts" % (
+                            title_name, title_name, idx_x, idx_y)
                         root_label_dir = os.path.dirname(save_label_file)
-                        save_file = "/data/libin/pointnet/songdianline3/%s/seglas/%s_slice%s_%s.las" % (title_name, title_name, idx_x, idx_y)
+                        save_file = "/data/libin/pointnet/songdianline3/%s/seglas/%s_slice%s_%s.las" % (
+                            title_name, title_name, idx_x, idx_y)
                         root_dir = os.path.dirname(save_file)
 
                         if not os.path.exists(root_dir):
@@ -2887,14 +3873,20 @@ class XozFilter():
                         if not os.path.exists(root_label_dir):
                             os.makedirs(root_label_dir)
 
-                        self.save_new_las(slice_point, slice_classification, save_file)
-                        self.save_seg_and_label(slice_point, slice_classification, save_xyz_file, save_label_file)
+                        self.save_new_las(slice_point, slice_classification,
+                                          save_file)
+                        self.save_seg_and_label(slice_point,
+                                                slice_classification,
+                                                save_xyz_file, save_label_file)
 
     #@jit(nopython=True)
-    def batch_find_patch(self, img, part_size, a, b, c, d, e, f, xx_line, yy_line, idx_line, xx, yy, hight_class):
-        _batch_find_patch2(img, part_size, a, b, c, d, e, f, xx_line, yy_line, idx_line, xx, yy, hight_class)
+    def batch_find_patch(self, img, part_size, a, b, c, d, e, f, xx_line,
+                         yy_line, idx_line, xx, yy, hight_class):
+        _batch_find_patch2(img, part_size, a, b, c, d, e, f, xx_line, yy_line,
+                           idx_line, xx, yy, hight_class)
 
-    def xoz_filter_modify_accelerate_v2(self, img, a, b, c, d, e, f, xx, yy, zz, hight_class):
+    def xoz_filter_modify_accelerate_v2(self, img, a, b, c, d, e, f, xx, yy,
+                                        zz, hight_class):
         '''
         1.对保护区域提取横向和纵向部分，分开处理（防止纵向部分在截取后跨度范围太大）--直方图？按均值以上进行切分？遇到了困难
         2.横向部分，按x方向截取；（这里的x方式不是飞行方向，而是影像的x轴）
@@ -2913,11 +3905,13 @@ class XozFilter():
         part_size = 300  #1500#300  # 1500
         # pack_idx_list = List()
         # pack_idx_list.append(np.array([0]))
-        self.batch_find_patch(img, part_size, a, b, c, d, e, f, xx_line, yy_line, idx_line, xx, yy, hight_class)
+        self.batch_find_patch(img, part_size, a, b, c, d, e, f, xx_line,
+                              yy_line, idx_line, xx, yy, hight_class)
 
 
 # @jit(nopython=True)
-def tower_process(xx, yy, zz, a, b, c, d, e, f, height_classes_sort_invert, x1, x2, y1, y2):
+def tower_process(xx, yy, zz, a, b, c, d, e, f, height_classes_sort_invert, x1,
+                  x2, y1, y2):
     '''
     更新height_classes_sort_invert,将塔内点云高度低于阈值的点置为地面点
     '''
@@ -2930,7 +3924,8 @@ def tower_process(xx, yy, zz, a, b, c, d, e, f, height_classes_sort_invert, x1, 
             x = int((f * lo - c * la - a * f + c * d) / (b * f - c * e))
             y = int((e * lo - b * la - a * e + b * d) / (c * e - b * f))
             for item in range(len(x1)):
-                if (x < x2[item] and x >= x1[item] and y < y2[item] and y >= y1[item]):
+                if (x < x2[item] and x >= x1[item] and y < y2[item]
+                        and y >= y1[item]):
                     # 增加一个判决，如果两个区域对应同一个x,y；那么赋值为1的不能被覆盖掉
                     saver_contain[item].append(idx_tower)
                     # 尽早出外层循环
@@ -2940,18 +3935,23 @@ def tower_process(xx, yy, zz, a, b, c, d, e, f, height_classes_sort_invert, x1, 
             patch_tower = zz[saver_contain[i_saver][1:]]
             i_tower_min = np.min(patch_tower)
             # 将低于高度阈值的点都置为地面点
-            ground_idx_list = np.array(saver_contain[i_saver][1:])[patch_tower < (i_tower_min + 2.5)]
+            ground_idx_list = np.array(
+                saver_contain[i_saver][1:])[patch_tower < (i_tower_min + 2.5)]
             height_classes_sort_invert[ground_idx_list] = 0
 
 
 # 第二版整体的模型（这里tower还只是通过影像分割得到，道路和塔加入第二类优化，只加入了电线区域保护的版本）
-def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path, r_model2_path, out_path, outdir_name):
+def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
+                                         r_model2_path, out_path, outdir_name):
     if not os.path.exists(outdir_name):
         os.makedirs(outdir_name)
     # laspy加载las点云文件
     las_ori = laspy.read(las_file)
-    header = laspy.LasHeader(point_format=las_ori.header.point_format, version=las_ori.header.version)
-    header.add_extra_dim(laspy.ExtraBytesParams(name="height_classes", type=np.int32))
+    header = laspy.LasHeader(
+        point_format=las_ori.header.point_format,
+        version=las_ori.header.version)
+    header.add_extra_dim(
+        laspy.ExtraBytesParams(name="height_classes", type=np.int32))
     output_file = laspy.LasData(header)
     height_classes = np.zeros(np.array(las_ori.z).shape)
     height_classes2 = np.zeros(np.array(las_ori.z).shape)
@@ -2984,7 +3984,8 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path, r
         # 释放无用的内存
         filePath = in_file  # '/data/libin/part15/guangwangZ132_o.tif'
         dataset = gdal.Open(filePath)
-        filePathTfw = filePath.replace('jpg', 'tfw')  # '/data/libin/part16/Z124-1_o.tfw'
+        filePathTfw = filePath.replace(
+            'jpg', 'tfw')  # '/data/libin/part16/Z124-1_o.tfw'
         print(filePathTfw)
         if os.path.exists(filePathTfw):
             file1 = open(filePathTfw)
@@ -3011,7 +4012,8 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path, r
         return_array = return_array.transpose([1, 0, 2])
         idx_list = np.where(height_classes_sort_invert == 1)[0]
         # 选择所有数据idx 点云到平面映射
-        Point2plane(xx, yy, zzz, a, b, c, d, e, f, return_array, height_classes_sort_invert, idx_list)
+        Point2plane(xx, yy, zzz, a, b, c, d, e, f, return_array,
+                    height_classes_sort_invert, idx_list)
         now3 = datetime.datetime.now()
         print('point2plane time : ', now3 - now2)
         # 当前没有高程滤波的方案，可以将return_array最后一个维度变为单维（节省内存占用）
@@ -3039,7 +4041,8 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path, r
             # 影像分割模型推理
             print('start seg model infer')
             model = Segment2D()
-            mask_solo = model.demo_onnx_infer_large_slide_8class(r_model_path, r_model2_path, in_file)
+            mask_solo = model.demo_onnx_infer_large_slide_8class(
+                r_model_path, r_model2_path, in_file)
             mask_solo = mask_solo[:, :, np.newaxis]
         # return
         now4 = datetime.datetime.now()
@@ -3055,10 +4058,12 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path, r
 
         # 电线区域保护 out是保护区域的点，protect_all_out是踢除塔后的保护区mask
         region_algorithm = RegionProtect()
-        out, protect_all_out, x1_lst, x2_lst, y1_lst, y2_lst = region_algorithm.region_protect_notower(thresh3, mask_solo, segment_res)
+        out, protect_all_out, x1_lst, x2_lst, y1_lst, y2_lst = region_algorithm.region_protect_notower(
+            thresh3, mask_solo, segment_res)
 
         out_img_path = os.path.splitext(in_file)[0] + '_out.png'
-        protect_all_out_path = os.path.splitext(in_file)[0] + '_protect_all_out.png'
+        protect_all_out_path = os.path.splitext(
+            in_file)[0] + '_protect_all_out.png'
         cv2.imwrite(out_img_path, out)
         cv2.imwrite(protect_all_out_path, protect_all_out)
         return_array[:, :, :] = 0
@@ -3069,18 +4074,60 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path, r
         ########################################################################
         idx_list = np.arange(0, zzz.shape[0])
         # 将所有点云映射为高度图
-        Point2planeZz(xx, yy, zzz, a, b, c, d, e, f, return_array, height_classes_sort_invert, idx_list)
+        Point2planeZz(xx, yy, zzz, a, b, c, d, e, f, return_array,
+                      height_classes_sort_invert, idx_list)
 
         return_array = return_array.transpose([1, 0, 2])
         ########################################################################
         # 增加部分：地物dwg输出
         ########################################################################
-        cont_class_object_build_v3(segment_res, return_array, a, b, c, d, e, f, outdir=outdir_name, file_label=file_label)
+        cont_class_object_build_v3(
+            segment_res,
+            return_array,
+            a,
+            b,
+            c,
+            d,
+            e,
+            f,
+            outdir=outdir_name,
+            file_label=file_label)
 
-        cont_class_object_road_v3(segment_res, return_array, a, b, c, d, e, f, outdir=outdir_name, file_label=file_label)
-        cont_class_object_water_v3(segment_res, return_array, a, b, c, d, e, f, outdir=outdir_name, file_label=file_label)
+        cont_class_object_road_v3(
+            segment_res,
+            return_array,
+            a,
+            b,
+            c,
+            d,
+            e,
+            f,
+            outdir=outdir_name,
+            file_label=file_label)
+        cont_class_object_water_v3(
+            segment_res,
+            return_array,
+            a,
+            b,
+            c,
+            d,
+            e,
+            f,
+            outdir=outdir_name,
+            file_label=file_label)
         for i_object in [6, 2, 5]:
-            cont_class_object_tower_tree_plant_v3(segment_res, return_array, a, b, c, d, e, f, i_object, outdir=outdir_name, file_label=file_label)
+            cont_class_object_tower_tree_plant_v3(
+                segment_res,
+                return_array,
+                a,
+                b,
+                c,
+                d,
+                e,
+                f,
+                i_object,
+                outdir=outdir_name,
+                file_label=file_label)
         # return
         return_array = return_array.transpose([1, 0, 2])
         segment_res = segment_res.transpose([1, 0, 2])
@@ -3105,14 +4152,17 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path, r
         zero_idx = np.where((height_classes_sort_invert >= 0))[0]
         # height_classes_sort_invert更新保护区域
         # reset_powerline_all: 2D图片保护区; height_classes_sort_invert: 3D 点云保护区
-        re_set_zero(xx, yy, np.array(zzz), a, b, c, d, e, f, reset_powerline_all, height_classes_sort_invert, zero_idx)
+        re_set_zero(xx, yy, np.array(zzz), a, b, c, d, e, f,
+                    reset_powerline_all, height_classes_sort_invert, zero_idx)
         now7 = datetime.datetime.now()
         print('set zero time : ', now7 - now5)
 
         # 改进版本的xoz平面滤波
         # # 更新保护区域，滤除height_classes_sort_invert中地面点
         xoz_filter_model = XozFilter()
-        xoz_filter_model.xoz_filter_modify_accelerate(reset_powerline_all, a, b, c, d, e, f, xx, yy, zzz, height_classes_sort_invert)
+        xoz_filter_model.xoz_filter_modify_accelerate(
+            reset_powerline_all, a, b, c, d, e, f, xx, yy, zzz,
+            height_classes_sort_invert)
         now6 = datetime.datetime.now()
         print('xoz filter time : ', now6 - now5)
         print('%s all time : ' % out_path, now6 - now1)
@@ -3125,16 +4175,22 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path, r
         ########################################################################
         # 把所有未赋值点补齐
         zero_idx = np.where((height_classes_sort_invert == 0))[0]
-        re_set_7class(xx, yy, np.array(zzz), a, b, c, d, e, f, segment_res, height_classes_sort_invert, zero_idx)
+        re_set_7class(xx, yy, np.array(zzz), a, b, c, d, e, f, segment_res,
+                      height_classes_sort_invert, zero_idx)
 
         # 需要加速
-        tower_process(xx, yy, zzz, a, b, c, d, e, f, height_classes_sort_invert, x1_lst, x2_lst, y1_lst, y2_lst)
+        tower_process(xx, yy, zzz, a, b, c, d, e, f,
+                      height_classes_sort_invert, x1_lst, x2_lst, y1_lst,
+                      y2_lst)
         #如果梯度很小却被认为是tower，这是不合理的，需要修正
-        height_classes_sort_invert[(height_classes2 == 0) & (height_classes_sort_invert == 6)] = 0
+        height_classes_sort_invert[(height_classes2 == 0)
+                                   & (height_classes_sort_invert == 6)] = 0
 
         # return
-        copy_set = (height_classes_sort_invert != 0) & (height_classes_sort_invert_all != 7)
-        height_classes_sort_invert_all[copy_set] = height_classes_sort_invert[copy_set]
+        copy_set = (height_classes_sort_invert != 0) & (
+            height_classes_sort_invert_all != 7)
+        height_classes_sort_invert_all[copy_set] = height_classes_sort_invert[
+            copy_set]
 
         ########################################################################
         # 增加部分：铁塔dwg输出
@@ -3144,11 +4200,25 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path, r
 
         return_array[:, :, :] = 0
         # 更新return_array， 将点云类别转至图像，其中height_classes_sort_invert的值为类别
-        Point2plane(xx, yy, zzz, a, b, c, d, e, f, return_array, height_classes_sort_invert, idx_list)
+        Point2plane(xx, yy, zzz, a, b, c, d, e, f, return_array,
+                    height_classes_sort_invert, idx_list)
         return_array = return_array.transpose([1, 0, 2])
         # extract_power_line_v5(return_array, return_height_array, outdir=outdir_name)
 
-        extract_power_line_v5(return_array, height_classes_sort_invert, xx, yy, zzz, a, b, c, d, e, f, outdir=outdir_name, file_label=file_label)
+        extract_power_line_v5(
+            return_array,
+            height_classes_sort_invert,
+            xx,
+            yy,
+            zzz,
+            a,
+            b,
+            c,
+            d,
+            e,
+            f,
+            outdir=outdir_name,
+            file_label=file_label)
 
         file_label += 1
 
@@ -3183,7 +4253,9 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path, r
 def change_file(las_file):
     las_file = '/data/libin/part15/output/full_z203_v8/z124-pred_20220909_v16.las'
     las_ori = laspy.read(las_file)
-    header = laspy.LasHeader(point_format=las_ori.header.point_format, version=las_ori.header.version)
+    header = laspy.LasHeader(
+        point_format=las_ori.header.point_format,
+        version=las_ori.header.version)
     # header.add_extra_dim(laspy.ExtraBytesParams(name="height_classes", type=np.int32))
     output_file = laspy.LasData(header)
     output_file.x = las_ori.x
@@ -3203,7 +4275,8 @@ def test_dd():
     in_file = '/data/libin/part17/pylon3/tmp/Z203.jpg'
     filePath = in_file
     dataset = gdal.Open(filePath)
-    filePathTfw = filePath.replace('jpg', 'tfw')  # '/data/libin/part16/Z124-1_o.tfw'
+    filePathTfw = filePath.replace('jpg',
+                                   'tfw')  # '/data/libin/part16/Z124-1_o.tfw'
     print(filePathTfw)
     if os.path.exists(filePathTfw):
         file1 = open(filePathTfw)
@@ -3229,19 +4302,36 @@ def test_dd():
     return_array = np.zeros([dataset.RasterYSize, dataset.RasterXSize, 1])
     return_array = return_array.transpose([1, 0, 2])
 
-    height_classes_sort_invert = np.load('/home/libin/zhaojiyuan/data/height_classes_sort_invert.npy')
+    height_classes_sort_invert = np.load(
+        '/home/libin/zhaojiyuan/data/height_classes_sort_invert.npy')
     return_array[:, :, :] = 0
     idx_list = np.arange(0, zzz.shape[0])
-    Point2plane(xx, yy, zzz, a, b, c, d, e, f, return_array, height_classes_sort_invert, idx_list)
+    Point2plane(xx, yy, zzz, a, b, c, d, e, f, return_array,
+                height_classes_sort_invert, idx_list)
     return_array = return_array.transpose([1, 0, 2])
     # extract_power_line_v5(return_array, return_height_array, outdir=outdir_name)
-    extract_power_line_v5(return_array, height_classes_sort_invert, xx, yy, zzz, a, b, c, d, e, f, outdir='/data/libin/part15/output/full_z204_v2', file_label=1)
+    extract_power_line_v5(
+        return_array,
+        height_classes_sort_invert,
+        xx,
+        yy,
+        zzz,
+        a,
+        b,
+        c,
+        d,
+        e,
+        f,
+        outdir='/data/libin/part15/output/full_z204_v2',
+        file_label=1)
 
 
 def change_file_shudian(las_file):
     las_file = '/home/libin/coding/shudian/merge_line_label.las'
     las_ori = laspy.read(las_file)
-    header = laspy.LasHeader(point_format=las_ori.header.point_format, version=las_ori.header.version)
+    header = laspy.LasHeader(
+        point_format=las_ori.header.point_format,
+        version=las_ori.header.version)
     # header.add_extra_dim(laspy.ExtraBytesParams(name="height_classes", type=np.int32))
     output_file = laspy.LasData(header)
 
@@ -3257,7 +4347,8 @@ def change_file_shudian(las_file):
     output_file.y = las_ori.y  #[:1000]
     output_file.z = las_ori.z  #[:1000]
 
-    idx = np.where((las_ori.x > min_x) & (las_ori.x < (min_x + delta_x)) & (las_ori.y > min_y) & (las_ori.y < (min_y + delta_y)))
+    idx = np.where((las_ori.x > min_x) & (las_ori.x < (min_x + delta_x))
+                   & (las_ori.y > min_y) & (las_ori.y < (min_y + delta_y)))
     las_ori.label[idx] = 3
 
     output_file.label = las_ori.label  #[:1000]
@@ -3270,16 +4361,25 @@ def change_file_shudian2(las_file):
 
     ground_las = laspy.read(las_ground)
     line_las = laspy.read(las_line)
-    header = laspy.LasHeader(point_format=line_las.header.point_format, version=line_las.header.version)
+    header = laspy.LasHeader(
+        point_format=line_las.header.point_format,
+        version=line_las.header.version)
     output_file = laspy.LasData(header)
 
     idx_line = np.where(line_las.label == 1)
     idx_ground = np.where(ground_las.label == 0)
 
-    output_file.x = np.concatenate([ground_las.x[idx_ground], line_las.x[idx_line]])
-    output_file.y = np.concatenate([ground_las.y[idx_ground], line_las.y[idx_line]])  #ground_las.y[idx_ground] + line_las.y[idx_line]
-    output_file.z = np.concatenate([ground_las.z[idx_ground], line_las.z[idx_line]])  #ground_las.z[idx_ground] + line_las.z[idx_line]
-    output_file.label = np.concatenate([ground_las.label[idx_ground], line_las.label[idx_line]])  #ground_las.label[idx_ground] + line_las.label[idx_line]
+    output_file.x = np.concatenate(
+        [ground_las.x[idx_ground], line_las.x[idx_line]])
+    output_file.y = np.concatenate([
+        ground_las.y[idx_ground], line_las.y[idx_line]
+    ])  #ground_las.y[idx_ground] + line_las.y[idx_line]
+    output_file.z = np.concatenate([
+        ground_las.z[idx_ground], line_las.z[idx_line]
+    ])  #ground_las.z[idx_ground] + line_las.z[idx_line]
+    output_file.label = np.concatenate([
+        ground_las.label[idx_ground], line_las.label[idx_line]
+    ])  #ground_las.label[idx_ground] + line_las.label[idx_line]
 
     # # las_file = '/home/libin/coding/shudian/merge_line_label.las'
     # # las_ori = laspy.read(las_file)
@@ -3315,16 +4415,25 @@ def change_file_shudian3(las_file):
 
     ground_las = laspy.read(las_ground)
     line_las = laspy.read(las_line)
-    header = laspy.LasHeader(point_format=line_las.header.point_format, version=line_las.header.version)
+    header = laspy.LasHeader(
+        point_format=line_las.header.point_format,
+        version=line_las.header.version)
     output_file = laspy.LasData(header)
 
     idx_line = np.where(line_las.label == 1)
     idx_ground = np.where(ground_las.label == 0)
 
-    output_file.x = np.concatenate([ground_las.x[idx_ground], line_las.x[idx_line]])
-    output_file.y = np.concatenate([ground_las.y[idx_ground], line_las.y[idx_line]])  #ground_las.y[idx_ground] + line_las.y[idx_line]
-    output_file.z = np.concatenate([ground_las.z[idx_ground], line_las.z[idx_line]])  #ground_las.z[idx_ground] + line_las.z[idx_line]
-    output_file.label = np.concatenate([ground_las.label[idx_ground], line_las.label[idx_line]])  #ground_las.label[idx_ground] + line_las.label[idx_line]
+    output_file.x = np.concatenate(
+        [ground_las.x[idx_ground], line_las.x[idx_line]])
+    output_file.y = np.concatenate([
+        ground_las.y[idx_ground], line_las.y[idx_line]
+    ])  #ground_las.y[idx_ground] + line_las.y[idx_line]
+    output_file.z = np.concatenate([
+        ground_las.z[idx_ground], line_las.z[idx_line]
+    ])  #ground_las.z[idx_ground] + line_las.z[idx_line]
+    output_file.label = np.concatenate([
+        ground_las.label[idx_ground], line_las.label[idx_line]
+    ])  #ground_las.label[idx_ground] + line_las.label[idx_line]
 
     # # las_file = '/home/libin/coding/shudian/merge_line_label.las'
     # # las_ori = laspy.read(las_file)
@@ -3357,41 +4466,110 @@ def change_file_shudian3(las_file):
 def batch_inference():
     # root_dir = '/data/libin/part17/pylon'
     root_dir = '/home/zhaoxin/datasets/project_aerial_images/project_guangDongDianLiYuan/part17/pylon'
-    tfw_list = [ii for ii in os.listdir(root_dir) if ((ii.split('.')[-1] == 'tfw') and ('Z203' in ii))]
+    tfw_list = [
+        ii for ii in os.listdir(root_dir)
+        if ((ii.split('.')[-1] == 'tfw') and ('Z203' in ii))
+    ]
     # tfw_list = [ii for ii in os.listdir(root_dir) if ((ii.split('.')[-1] == 'tfw') and ('Z124-6' in ii))]
     single_file = False
 
     if single_file:
         for item in tfw_list:
             tif_file = os.path.join(root_dir, item).replace('tfw', 'jpg')
-            las_file = os.path.join('/data/libin/part17/las/', item[:4].upper() + '-CGCS2000-114-85G.las')
+            las_file = os.path.join('/data/libin/part17/las/',
+                                    item[:4].upper() + '-CGCS2000-114-85G.las')
             onnx_file = '/home/libin/coding/mmsegment/demo/work_dirs_v9/psphrnet_8class_640x640_noignore_lr001_yescityscapesresume_2gpu_tr_val_nopackwayfinetune_v17/tmp_v17_argmax2.onnx'
-            out_file = os.path.join('/data/libin/part17/total_protect_region_thresh12', item.replace('tfw', 'png'))
-            test_v2_findtower2_big_merge_full_v4(las_file, tif_file, onnx_file, out_file)
+            out_file = os.path.join(
+                '/data/libin/part17/total_protect_region_thresh12',
+                item.replace('tfw', 'png'))
+            test_v2_findtower2_big_merge_full_v4(las_file, tif_file, onnx_file,
+                                                 out_file)
             if not os.path.exists(out_file):
                 try:
-                    test_v2_findtower2_big_merge_full_v4(las_file, tif_file, onnx_file, out_file)
+                    test_v2_findtower2_big_merge_full_v4(
+                        las_file, tif_file, onnx_file, out_file)
                 except:
                     print('bad input')
             else:
                 print('file exist')
     else:
-        tif_file_list = [os.path.join(root_dir, item).replace('tfw', 'jpg') for item in tfw_list]
+        tif_file_list = [
+            os.path.join(root_dir, item).replace('tfw', 'jpg')
+            for item in tfw_list
+        ]
 
-        las_file = os.path.join('/home/zhaoxin/datasets/project_aerial_images/project_guangDongDianLiYuan/part17/las/', tfw_list[0][:4].upper() + '-CGCS2000-114-85G.las')
+        las_file = os.path.join(
+            '/home/zhaoxin/datasets/project_aerial_images/project_guangDongDianLiYuan/part17/las/',
+            tfw_list[0][:4].upper() + '-CGCS2000-114-85G.las')
         # 7分类模型onnx文件
         onnx_file = 'projects/diWuShiBie/tmp_v17_argmax2.onnx'
         # building, road模型onnx文件
         onnx2_file = 'projects/diWuShiBie/tmp_task1_v01.onnx'
-        out_file = os.path.join('work_dirs/diWuShiBie/part17', tfw_list[0].replace('tfw', 'png'))
+        out_file = os.path.join('work_dirs/diWuShiBie/part17',
+                                tfw_list[0].replace('tfw', 'png'))
         # dwg输出目录
         outdir_name = 'work_dirs/diWuShiBie/part17/output/z203'
-        test_v2_findtower2_big_merge_full_v5(las_file, tif_file_list, onnx_file, onnx2_file, out_file, outdir_name)
+        test_v2_findtower2_big_merge_full_v5(las_file, tif_file_list,
+                                             onnx_file, onnx2_file, out_file,
+                                             outdir_name)
+
+
+def show_seg_mask(seg=None,
+                  img=None,
+                  opacity=0.5,
+                  palette=[[53, 119, 181], [255, 0, 0], [0, 255, 0],
+                           [160, 32, 240], [69, 0, 255], [255, 127, 36],
+                           [255, 255, 0], [255, 0, 255]]):
+    color_seg = np.zeros((seg.shape[0], seg.shape[1], 3), dtype=np.uint8)
+    for label, color in enumerate(palette):
+        color_seg[seg == label, :] = color
+    # convert to BGR
+    color_seg = color_seg[..., ::-1]
+
+    img = img * (1 - opacity) + color_seg * opacity
+    img = img.astype(np.uint8)
+    return img
+
+
+from glob import glob
+
+
+def get_val_imgs(img_root, val_file):
+    f = open(val_file, 'r')
+    lines = [
+        os.path.join(img_root,
+                     line.strip().split(' ')[0]) for line in f.readlines()
+    ]
+    f.close()
+    return lines
+
+
+def infer_img_vis():
+    # img_path = 'projects/diWuShiBie/data/imgs/8-4-2_B1.jpg'
+    # 7分类模型onnx文件
+    onnx_file = 'projects/diWuShiBie/tmp_v17_argmax2.onnx'
+    # building, road模型onnx文件
+    onnx2_file = 'projects/diWuShiBie/tmp_task1_v01.onnx'
+    img_folder = '/data/zhaoxin_data/dataset/aerial_images/project_guangDongDianLiYuan/segmentation/7classes/patches'
+    save_folder = 'projects/diWuShiBie/results/seg_results/model_libin/patches_val'
+
+    img_paths = get_val_imgs(
+        img_folder,
+        '/data/zhaoxin_data/dataset/aerial_images/project_guangDongDianLiYuan/segmentation/7classes/patches/val.txt'
+    )
+    model = Segment2D()
+    model7 = ONNXModel(onnx_file)
+    model2 = ONNXModel(onnx2_file)
+    for img_path in img_paths:
+        print(img_path)
+        mask_solo = model.demo_onnx_infer_large_slide_8class(
+            model7, model2, img_path, wPostProcess=False)
+        img = cv2.imread(img_path)
+        res = show_seg_mask(mask_solo, img)
+        save_path = os.path.join(save_folder, os.path.basename(img_path))
+        cv2.imwrite(save_path, res)
 
 
 if __name__ == '__main__':
-    # import datetime
     batch_inference()
-    # change_file(' ')
-    # change_file_shudian3(' ')
-    # test_dd()
+    # infer_img_vis()

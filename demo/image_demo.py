@@ -24,30 +24,44 @@ def get_val_imgs(img_root, val_file):
 
 
 def main():
-    img_root = 'projects/humanseg/test_data/test_imgs'
-    config = 'work_dirs/whiteBoardSeg/hrv2w18sFCN_albu_dsv4/hr_v2_w18_small.py'
-    checkpoint = 'work_dirs/whiteBoardSeg/hrv2w18sFCN_albu_dsv4/latest.pth'
-    save_root = 'work_dirs/whiteBoardSeg/hrv2w18sFCN_albu_dsv4/test_imgs'
+    img_root = 'projects/diWuShiBie/data/imgs'
+    config = 'work_dirs/diWuShiBie/7classes_exp3/cfg_7classes.py'
+    checkpoint = 'work_dirs/diWuShiBie/7classes_exp3/iter_120000.pth'
+    save_root = 'work_dirs/diWuShiBie/7classes_exp3/test_imgs'
+    mask_dir = 'work_dirs/v1011_f2t/0230/mask'
     opacity = 0.5
     device = 'cuda:0'
+    PALETTE = [[53, 119, 181], [255, 0, 0], [0, 255, 0], [160, 32, 240],
+               [69, 0, 255], [255, 127, 36], [255, 255, 0], [255, 0, 255]]
 
     mmcv.mkdir_or_exist(save_root)
+    mmcv.mkdir_or_exist(mask_dir)
     # build the model from a config file and a checkpoint file
     model = init_segmentor(config, checkpoint, device=device)
 
-    img_paths = glob(os.path.join(img_root, '*'))
+    # img_paths = glob(os.path.join(img_root, '*'))
+    img_paths = ['projects/diWuShiBie/data/imgs/2585.png']
     # img_paths = get_val_imgs(
     #     img_root,
-    #     '/home/zhaoxin/datasets/whiteboard/whiteBoard_seg/syn_wb_person_v3/val_img_mask_list.txt'
+    #     '/data/zhaoxin_data/dataset/aerial_images/project_guangDongDianLiYuan/segmentation/7classes/patches/val.txt'
     # )
 
     for img_path in tqdm(img_paths):
+        print(img_path)
         # test a single image
         result = inference_segmentor(model, img_path)
         out_file = os.path.join(save_root, os.path.basename(img_path))
         # show the results
         show_result_pyplot(
-            model, img_path, result, None, opacity=opacity, out_file=out_file)
+            model,
+            img_path,
+            result,
+            PALETTE,
+            opacity=opacity,
+            out_file=out_file)
+        # cv2.imwrite(
+        #     os.path.join(mask_dir, os.path.basename(img_path)),
+        #     result[0] * 255)
 
 
 def test_model():
@@ -68,12 +82,11 @@ def show_seg_result(model, result, palette, opacity, img):
 
 
 def test_video():
-    video_path = 'projects/humanseg/test_data/videos/2022-11-21-14-33-10.mp4'
-    # video_path = 'projects/humanseg/test_data/videos/白衣服.mp4'
-    out_dir = 'work_dirs/coco19kP3mSupMpiiv3_hrw18_FCN/test_data'
-    mask_dir = 'work_dirs/coco19kP3mSupMpiiv3_hrw18_FCN/test_data/2022-11-21-14-33-10_mask'
-    config = 'work_dirs/coco19kP3mSupMpiiv3_hrw18_FCN/hr_v2_w18.py'
-    checkpoint = 'work_dirs/coco19kP3mSupMpiiv3_hrw18_FCN/latest.pth'
+    video_path = 'projects/humanseg/test_data/videos/方寸前景消除测试影片_1080P_20230117.mp4'
+    out_dir = 'work_dirs/v1011_coco19kP3mSupMpiiv3_hrw18_FCN/test_data'
+    mask_dir = 'work_dirs/v1011_coco19kP3mSupMpiiv3_hrw18_FCN/test_data/方寸前景消除测试影片_1080P_20230117_mask'
+    config = 'work_dirs/v1011_coco19kP3mSupMpiiv3_hrw18_FCN/hr_v2_w18.py'
+    checkpoint = 'work_dirs/v1011_coco19kP3mSupMpiiv3_hrw18_FCN/latest.pth'
     name = os.path.basename(video_path)
     mmcv.mkdir_or_exist(out_dir)
     mmcv.mkdir_or_exist(mask_dir)
@@ -88,7 +101,7 @@ def test_video():
     reader = imageio.get_reader(video_path)
     fps = reader.get_meta_data()['fps']
     duration = reader.get_meta_data()['duration']
-    # writer = imageio.get_writer(result_path, fps=fps)
+    writer = imageio.get_writer(result_path, fps=fps)
     nframes = int(duration * fps)
     pb = mmcv.ProgressBar(nframes)
     for i in range(nframes):
@@ -97,7 +110,7 @@ def test_video():
         result = inference_segmentor(model, img)
         img = show_seg_result(model, result, None, opacity, img)
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        # writer.append_data(img)
+        writer.append_data(img)
 
         cv2.imwrite(os.path.join(mask_dir, f'{i}.png'), result[0] * 255)
         pb.update()

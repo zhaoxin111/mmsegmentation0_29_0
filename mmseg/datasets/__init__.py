@@ -20,6 +20,8 @@ from .stare import STAREDataset
 from .voc import PascalVOCDataset
 from .person import Person
 from .dyhgq import Dyhgq
+from .project_aerialSeg import Aerial_BuildingRoad, Aerial_7classes
+from .pcd_crane import Crane_pcd
 
 __all__ = [
     'CustomDataset', 'build_dataloader', 'ConcatDataset', 'RepeatDataset',
@@ -28,5 +30,6 @@ __all__ = [
     'PascalContextDataset59', 'ChaseDB1Dataset', 'DRIVEDataset', 'HRFDataset',
     'STAREDataset', 'DarkZurichDataset', 'NightDrivingDataset',
     'COCOStuffDataset', 'LoveDADataset', 'MultiImageMixDataset',
-    'iSAIDDataset', 'ISPRSDataset', 'PotsdamDataset', 'Person', 'Dyhgq'
+    'iSAIDDataset', 'ISPRSDataset', 'PotsdamDataset', 'Person', 'Dyhgq',
+    'Aerial_BuildingRoad', 'Aerial_7classes', 'Crane_pcd'
 ]

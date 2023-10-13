@@ -38,6 +38,8 @@ def setup_multi_processes(cfg):
         # setup OMP threads
         # This code is referred from https://github.com/pytorch/pytorch/blob/master/torch/distributed/run.py  # noqa
         omp_num_threads = cfg.get('omp_num_threads', None)
+        # import pdb
+        # pdb.set_trace()
         if 'OMP_NUM_THREADS' not in os.environ:
             if isinstance(omp_num_threads, int):
                 logger.info(f'OMP num threads is {omp_num_threads}')

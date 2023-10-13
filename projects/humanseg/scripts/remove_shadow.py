@@ -1,6 +1,8 @@
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
+import os
+import mmcv
 
 
 def max_filtering(N, I_temp):
@@ -65,8 +67,14 @@ def min_max_filtering(M, N, I):
     return normalised_img
 
 
-img_path = 'projects/humanseg/test_data/shadow_removal/微信截图_20221029143032.png'
-out_path = 'projects/humanseg/results/shadow_removal/微信截图_20221029143032.jpg'
-img = cv2.imread(img_path, 0)
-out = min_max_filtering(M=0, N=10, I=img)
-cv2.imwrite(out_path, out)
+# img_path = 'projects/humanseg/test_data/shadow_removal/微信截图_20221029143032.png'
+# out_path = 'projects/humanseg/results/shadow_removal/微信截图_20221029143032.jpg'
+img_folder = 'projects/humanseg/test_data/hand/test_imgs'
+save_folder = 'projects/humanseg/test_data/hand/test_imgs_shadowRV'
+mmcv.mkdir_or_exist(save_folder)
+for img_name in os.listdir(img_folder):
+    img_path = os.path.join(img_folder, img_name)
+    out_path = os.path.join(save_folder, img_name)
+    img = cv2.imread(img_path, 0)
+    out = min_max_filtering(M=0, N=10, I=img)
+    cv2.imwrite(out_path, out)

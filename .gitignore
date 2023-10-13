@@ -124,3 +124,6 @@ mmseg/.mim
 *npy
 *jpg
 projects/humanseg/test_data
+projects/humanseg/results
+projects/pcd_seg
+projects/diWuShiBie

@@ -23,7 +23,10 @@ def simplify_contour3(contours, coff=0.003):
     return new2
 
 
-def write_object_json2(coordinate_array, object_name, out_geojson='/data/libin/part15/jj10.geojson', Not_line=True):
+def write_object_json2(coordinate_array,
+                       object_name,
+                       out_geojson='/data/libin/part15/jj10.geojson',
+                       Not_line=True):
     object_dict = {}
     object_dict["type"] = "FeatureCollection"
     object_dict["features"] = []
@@ -43,7 +46,10 @@ def write_object_json2(coordinate_array, object_name, out_geojson='/data/libin/p
         inner_dict = {}
         inner_dict["type"] = "Feature"
         inner_dict["name"] = object_name.upper() + str(cont)
-        inner_dict["geometry"] = {"type": "LineString", "coordinates": idx_coordinate}
+        inner_dict["geometry"] = {
+            "type": "LineString",
+            "coordinates": idx_coordinate
+        }
         object_dict["features"].append(inner_dict)
         cont += 1
     f2 = open(out_geojson, 'w', encoding='UTF-8')
@@ -96,7 +102,20 @@ def copy_acc2_back(return_array, x_back, y_back, ave_back, cont_back):
 
 
 # building
-def cont_class_object(img, img_ori, imgg, return_array, a, b, c, d, e, f, build_list, dwg_file='/data/libin/part17/total_protect_region_thresh12/z203-d.dwg', object_name='TPFW'):
+def cont_class_object(
+        img,
+        img_ori,
+        imgg,
+        return_array,
+        a,
+        b,
+        c,
+        d,
+        e,
+        f,
+        build_list,
+        dwg_file='/data/libin/part17/total_protect_region_thresh12/z203-d.dwg',
+        object_name='TPFW'):
     img3 = copy.deepcopy(img)
     # 需要根据输入图像边界区域进行去除
     # 这一步将道路和background合并
@@ -115,7 +134,8 @@ def cont_class_object(img, img_ori, imgg, return_array, a, b, c, d, e, f, build_
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
 
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     # new1 = simplify_contour2(contours)
     new1 = simplify_contour3(contours)
     thresh2 = thresh2[:, :, np.newaxis].repeat(3, axis=-1)
@@ -138,7 +158,8 @@ def cont_class_object(img, img_ori, imgg, return_array, a, b, c, d, e, f, build_
         # 因为这里面包含了，图像本身那个最大的框，所以用了if，来剔除那个图像本身的值。
         if x != 0 or y != 0 or w != thresh2.shape[1] or h != thresh2.shape[0]:
             # box_array = np.array([[x,y],[x+w,y],[x+w,y+w],[x+w,y]])
-            box_array = np.array([[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
+            box_array = np.array([[x, y], [x + w, y], [x + w, y + h],
+                                  [x, y + h]])
 
             # cv2.fillPoly(tmp_img, [box_array], (255, 255, 255))
 
@@ -149,18 +170,24 @@ def cont_class_object(img, img_ori, imgg, return_array, a, b, c, d, e, f, build_
             ave_back = 0
             cont_back = 0
             # ave_back, cont_back = copy_acc2(return_array[y:y + h, x:x + w, :], x_back, y_back, ave_back, cont_back)
-            ave_back, cont_back = copy_acc2_back(return_array[y:y + h, x:x + w, :], x_back, y_back, ave_back, cont_back)
+            ave_back, cont_back = copy_acc2_back(
+                return_array[y:y + h, x:x + w, :], x_back, y_back, ave_back,
+                cont_back)
             if cont_back > 0:
                 ave_back /= cont_back
 
             ave_building = 0
             cont_building = 0
             # print('1')
-            ave_building, cont_building = copy_acc2(return_array[y:y + h, x:x + w, :], x_building, y_building, ave_building, cont_building)
+            ave_building, cont_building = copy_acc2(
+                return_array[y:y + h, x:x + w, :], x_building, y_building,
+                ave_building, cont_building)
             if cont_building > 0:
                 ave_building /= cont_building
             if (ave_back == 0) and (ave_building > 0):
-                tmp_array = return_array[y:y + h, x:x + w, :][[return_array[y:y + h, x:x + w, :] > 0]]
+                tmp_array = return_array[y:y + h, x:x + w, :][[
+                    return_array[y:y + h, x:x + w, :] > 0
+                ]]
                 if len(tmp_array) > 0:
                     ave_back = np.min(tmp_array)
             height_build = int(np.ceil(ave_building - ave_back))
@@ -187,7 +214,10 @@ def cont_class_object(img, img_ori, imgg, return_array, a, b, c, d, e, f, build_
             # build_item = object_name+str(cont_num).rjust(3, '0')+'-'+str(ii+1)+'-'+'3'+' '+str(lo)+' '+str(la)+' '+str(5)
             # build_list.append(build_item)
 
-            build_item = object_name + str(cont_num).rjust(3, '0') + '-' + str(ii + 1) + '-' + str(height_build) + ' ' + str(lo) + ' ' + str(la) + ' ' + str(ave_building)
+            build_item = object_name + str(cont_num).rjust(
+                3,
+                '0') + '-' + str(ii + 1) + '-' + str(height_build) + ' ' + str(
+                    lo) + ' ' + str(la) + ' ' + str(ave_building)
             build_list.append(build_item)
 
         cont_num += 1
@@ -195,7 +225,20 @@ def cont_class_object(img, img_ori, imgg, return_array, a, b, c, d, e, f, build_
     # write_json(build_list, dwg_file)
 
 
-def cont_class_object_road(img, img_ori, imgg, return_array, a, b, c, d, e, f, build_list, dwg_file='/data/libin/part17/total_protect_region_thresh12/z203-d.dwg', object_name='TPFW'):
+def cont_class_object_road(
+        img,
+        img_ori,
+        imgg,
+        return_array,
+        a,
+        b,
+        c,
+        d,
+        e,
+        f,
+        build_list,
+        dwg_file='/data/libin/part17/total_protect_region_thresh12/z203-d.dwg',
+        object_name='TPFW'):
     img3 = copy.deepcopy(img)
     # 需要根据输入图像边界区域进行去除
     # 这一步将道路和background合并
@@ -214,7 +257,8 @@ def cont_class_object_road(img, img_ori, imgg, return_array, a, b, c, d, e, f, b
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
 
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     new1 = simplify_contour3(contours, 0.0005)
     thresh2 = thresh2[:, :, np.newaxis].repeat(3, axis=-1)
     cont_num = 1
@@ -245,7 +289,20 @@ def cont_class_object_road(img, img_ori, imgg, return_array, a, b, c, d, e, f, b
     # write_json(build_list, dwg_file)
 
 
-def cont_class_object_water(img, img_ori, imgg, return_array, a, b, c, d, e, f, build_list, dwg_file='/data/libin/part17/total_protect_region_thresh12/z203-d.dwg', object_name='TPFW'):
+def cont_class_object_water(
+        img,
+        img_ori,
+        imgg,
+        return_array,
+        a,
+        b,
+        c,
+        d,
+        e,
+        f,
+        build_list,
+        dwg_file='/data/libin/part17/total_protect_region_thresh12/z203-d.dwg',
+        object_name='TPFW'):
     img3 = copy.deepcopy(img)
     # 需要根据输入图像边界区域进行去除
     # 这一步将道路和background合并
@@ -264,7 +321,8 @@ def cont_class_object_water(img, img_ori, imgg, return_array, a, b, c, d, e, f, 
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
 
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     new1 = simplify_contour3(contours, 0.008)
     # thresh2 = thresh2[:, :, np.newaxis].repeat(3, axis=-1)
     # cont_num = 1
@@ -289,7 +347,21 @@ def cont_class_object_water(img, img_ori, imgg, return_array, a, b, c, d, e, f, 
     # write_json(build_list, dwg_file)
 
 
-def cont_class_object_tower_tree_plant(img, img_ori, imgg, return_array, a, b, c, d, e, f, build_list, dwg_file='/data/libin/part17/total_protect_region_thresh12/z203-d.dwg', object_name='TPFW', object_type=6):
+def cont_class_object_tower_tree_plant(
+        img,
+        img_ori,
+        imgg,
+        return_array,
+        a,
+        b,
+        c,
+        d,
+        e,
+        f,
+        build_list,
+        dwg_file='/data/libin/part17/total_protect_region_thresh12/z203-d.dwg',
+        object_name='TPFW',
+        object_type=6):
     img3 = copy.deepcopy(img)
     # 需要根据输入图像边界区域进行去除
     # 这一步将道路和background合并
@@ -308,7 +380,8 @@ def cont_class_object_tower_tree_plant(img, img_ori, imgg, return_array, a, b, c
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
 
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     new1 = simplify_contour3(contours, 0.008)
     # thresh2 = thresh2[:, :, np.newaxis].repeat(3, axis=-1)
     # cont_num = 1
@@ -348,7 +421,9 @@ def cont_class_object_tower_tree_plant(img, img_ori, imgg, return_array, a, b, c
 
 # building
 # def cont_class_object_build_v2(img, return_array, a, b, c, d, e, f, build_list, dwg_file = '/data/libin/part17/total_protect_region_thresh12/z203-d.dwg', object_name = 'TPFW'):
-def cont_class_object_build_v2(img, return_array, outdir='/data/libin/part15/output/full'):
+def cont_class_object_build_v2(img,
+                               return_array,
+                               outdir='/data/libin/part15/output/full'):
     img3 = copy.deepcopy(img)
     # 需要根据输入图像边界区域进行去除
     # 这一步将道路和background合并
@@ -366,7 +441,8 @@ def cont_class_object_build_v2(img, return_array, outdir='/data/libin/part15/out
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
 
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     # new1 = simplify_contour2(contours)
     new1 = simplify_contour3(contours)
     thresh2 = thresh2[:, :, np.newaxis].repeat(3, axis=-1)
@@ -389,7 +465,8 @@ def cont_class_object_build_v2(img, return_array, outdir='/data/libin/part15/out
         # 因为这里面包含了，图像本身那个最大的框，所以用了if，来剔除那个图像本身的值。
         if x != 0 or y != 0 or w != thresh2.shape[1] or h != thresh2.shape[0]:
             # box_array = np.array([[x,y],[x+w,y],[x+w,y+w],[x+w,y]])
-            box_array = np.array([[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
+            box_array = np.array([[x, y], [x + w, y], [x + w, y + h],
+                                  [x, y + h]])
             # cv2.fillPoly(tmp_img, [box_array], (255, 255, 255))
             y_back, x_back = np.where((img[y:y + h, x:x + w, 0] == 0))
             y_building, x_building = np.where((img[y:y + h, x:x + w, 0] == 1))
@@ -398,18 +475,24 @@ def cont_class_object_build_v2(img, return_array, outdir='/data/libin/part15/out
             ave_back = 0
             cont_back = 0
             # ave_back, cont_back = copy_acc2(return_array[y:y + h, x:x + w, :], x_back, y_back, ave_back, cont_back)
-            ave_back, cont_back = copy_acc2_back(return_array[y:y + h, x:x + w, :], x_back, y_back, ave_back, cont_back)
+            ave_back, cont_back = copy_acc2_back(
+                return_array[y:y + h, x:x + w, :], x_back, y_back, ave_back,
+                cont_back)
             if cont_back > 0:
                 ave_back /= cont_back
 
             ave_building = 0
             cont_building = 0
             # print('1')
-            ave_building, cont_building = copy_acc2(return_array[y:y + h, x:x + w, :], x_building, y_building, ave_building, cont_building)
+            ave_building, cont_building = copy_acc2(
+                return_array[y:y + h, x:x + w, :], x_building, y_building,
+                ave_building, cont_building)
             if cont_building > 0:
                 ave_building /= cont_building
             if (ave_back == 0) and (ave_building > 0):
-                tmp_array = return_array[y:y + h, x:x + w, :][[return_array[y:y + h, x:x + w, :] > 0]]
+                tmp_array = return_array[y:y + h, x:x + w, :][[
+                    return_array[y:y + h, x:x + w, :] > 0
+                ]]
                 if len(tmp_array) > 0:
                     ave_back = np.min(tmp_array)
             height_build = int(np.ceil(ave_building - ave_back))
@@ -442,7 +525,17 @@ def cont_class_object_build_v2(img, return_array, outdir='/data/libin/part15/out
     # write_json(build_list, dwg_file)
 
 
-def cont_class_object_build_v3(img, return_array, a, b, c, d, e, f, object_name='TPFW', outdir='/data/libin/part15/output/full', file_label=1):
+def cont_class_object_build_v3(img,
+                               return_array,
+                               a,
+                               b,
+                               c,
+                               d,
+                               e,
+                               f,
+                               object_name='TPFW',
+                               outdir='/data/libin/part15/output/full',
+                               file_label=1):
     '''
     将建筑信息输出geojson与txt文件 用于构建DWG文件
     Args:
@@ -469,7 +562,8 @@ def cont_class_object_build_v3(img, return_array, a, b, c, d, e, f, object_name=
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
 
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     # new1 = simplify_contour2(contours)
     new1 = simplify_contour3(contours)
     thresh2 = thresh2[:, :, np.newaxis].repeat(3, axis=-1)
@@ -493,7 +587,8 @@ def cont_class_object_build_v3(img, return_array, a, b, c, d, e, f, object_name=
         # 因为这里面包含了，图像本身那个最大的框，所以用了if，来剔除那个图像本身的值
         if x != 0 or y != 0 or w != thresh2.shape[1] or h != thresh2.shape[0]:
             # box_array = np.array([[x,y],[x+w,y],[x+w,y+w],[x+w,y]])
-            box_array = np.array([[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
+            box_array = np.array([[x, y], [x + w, y], [x + w, y + h],
+                                  [x, y + h]])
             # cv2.fillPoly(tmp_img, [box_array], (255, 255, 255))
             y_back, x_back = np.where((img[y:y + h, x:x + w, 0] == 0))
             y_building, x_building = np.where((img[y:y + h, x:x + w, 0] == 1))
@@ -502,7 +597,9 @@ def cont_class_object_build_v3(img, return_array, a, b, c, d, e, f, object_name=
             ave_back = 0
             cont_back = 0
             # 计算当前建筑的地面高度
-            ave_back, cont_back = copy_acc2_back(return_array[y:y + h, x:x + w, :], x_back, y_back, ave_back, cont_back)
+            ave_back, cont_back = copy_acc2_back(
+                return_array[y:y + h, x:x + w, :], x_back, y_back, ave_back,
+                cont_back)
             if cont_back > 0:
                 ave_back /= cont_back
 
@@ -510,11 +607,15 @@ def cont_class_object_build_v3(img, return_array, a, b, c, d, e, f, object_name=
             cont_building = 0
 
             # 统计区域内高度和,以平均高度作为当前建筑所处海拔
-            ave_building, cont_building = copy_acc2(return_array[y:y + h, x:x + w, :], x_building, y_building, ave_building, cont_building)
+            ave_building, cont_building = copy_acc2(
+                return_array[y:y + h, x:x + w, :], x_building, y_building,
+                ave_building, cont_building)
             if cont_building > 0:
                 ave_building /= cont_building
             if (ave_back == 0) and (ave_building > 0):
-                tmp_array = return_array[y:y + h, x:x + w, :][[return_array[y:y + h, x:x + w, :] > 0]]
+                tmp_array = return_array[y:y + h, x:x + w, :][[
+                    return_array[y:y + h, x:x + w, :] > 0
+                ]]
                 if len(tmp_array) > 0:
                     ave_back = np.min(tmp_array)
             height_build = int(np.ceil(ave_building - ave_back))
@@ -558,7 +659,10 @@ def cont_class_object_build_v3(img, return_array, a, b, c, d, e, f, object_name=
                 lo = a + b * box[ii][0] + c * box[ii][1]
                 la = d + e * box[ii][0] + f * box[ii][1]
                 # 记录建筑高度，海拔，经纬度信息
-                build_item = object_name + str(cont_num).rjust(3, '0') + '-' + str(ii + 1) + '-' + str(height_build) + ' ' + str(lo) + ' ' + str(la) + ' ' + str(ave_building)
+                build_item = object_name + str(cont_num).rjust(
+                    3, '0') + '-' + str(ii + 1) + '-' + str(
+                        height_build) + ' ' + str(lo) + ' ' + str(
+                            la) + ' ' + str(ave_building)
                 build_list.append(build_item)
             cont_num += 1
 
@@ -567,13 +671,20 @@ def cont_class_object_build_v3(img, return_array, a, b, c, d, e, f, object_name=
         # new2_lola[i_len].dtype = np.float32
         new2_lola[i_len] = new2_lola[i_len].astype(np.float32)
         #  转换为图像坐标
-        new2_lola[i_len][:, :, 0] = a + b * new2[i_len][:, :, 0] + c * new2[i_len][:, :, 1]
-        new2_lola[i_len][:, :, 1] = d + e * new2[i_len][:, :, 0] + f * new2[i_len][:, :, 1]
+        new2_lola[i_len][:, :,
+                         0] = a + b * new2[i_len][:, :,
+                                                  0] + c * new2[i_len][:, :, 1]
+        new2_lola[i_len][:, :,
+                         1] = d + e * new2[i_len][:, :,
+                                                  0] + f * new2[i_len][:, :, 1]
 
     # JZ: 建筑
-    write_object_json2(new2, 'JZ', os.path.join(outdir, 'JZ%s.geojson' % str(file_label)))
+    write_object_json2(new2, 'JZ',
+                       os.path.join(outdir, 'JZ%s.geojson' % str(file_label)))
     # 如果按这种方式呈现需要加入z坐标信息（另外路宽等其他信息如何加入需要另外讨论）
-    write_object_json2(new2_lola, 'JZ', os.path.join(outdir, 'JZLOLA%s.geojson' % str(file_label)))
+    write_object_json2(
+        new2_lola, 'JZ',
+        os.path.join(outdir, 'JZLOLA%s.geojson' % str(file_label)))
     write_json(build_list, os.path.join(outdir, 'JZ%s.txt' % str(file_label)))
     # print('debug')
 
@@ -593,13 +704,23 @@ def cont_class_object_road_v2(img, outdir='/data/libin/part15/output/full'):
     kernel = np.ones((9, 9), np.uint8)
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     new1 = simplify_contour3(contours, 0.0005)
 
     write_object_json2(new1, 'DLU', os.path.join(outdir, "DLU.geojson"))
 
 
-def cont_class_object_road_v3_build(img, return_array, a, b, c, d, e, f, outdir='/data/libin/part15/output/full', file_label=1):
+def cont_class_object_road_v3_build(img,
+                                    return_array,
+                                    a,
+                                    b,
+                                    c,
+                                    d,
+                                    e,
+                                    f,
+                                    outdir='/data/libin/part15/output/full',
+                                    file_label=1):
     img3 = copy.deepcopy(img)
     # 需要根据输入图像边界区域进行去除
     # 这一步将道路和background合并
@@ -614,7 +735,8 @@ def cont_class_object_road_v3_build(img, return_array, a, b, c, d, e, f, outdir=
     kernel = np.ones((9, 9), np.uint8)
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     new1 = simplify_contour3(contours, 0.0005)
     road_list = []
     object_name = "DLU"
@@ -642,7 +764,10 @@ def cont_class_object_road_v3_build(img, return_array, a, b, c, d, e, f, outdir=
             # build_list.append(build_item)
             # name001-1-15
             # 名字 编号-点号-塔高 x y z
-            build_item = object_name + str(cont_num).rjust(3, '0') + '-' + str(ii + 1) + '-' + str(height_tower) + ' ' + str(lo) + ' ' + str(la) + ' ' + str(z_tower)
+            build_item = object_name + str(cont_num).rjust(
+                3,
+                '0') + '-' + str(ii + 1) + '-' + str(height_tower) + ' ' + str(
+                    lo) + ' ' + str(la) + ' ' + str(z_tower)
             road_list.append(build_item)
         cont_num += 1
 
@@ -650,16 +775,32 @@ def cont_class_object_road_v3_build(img, return_array, a, b, c, d, e, f, outdir=
     for i_len in range(len(new2_lola)):
         # new2_lola[i_len].dtype = np.float32
         new2_lola[i_len] = new2_lola[i_len].astype(np.float32)
-        new2_lola[i_len][:, :, 0] = a + b * new1[i_len][:, :, 0] + c * new1[i_len][:, :, 1]
-        new2_lola[i_len][:, :, 1] = d + e * new1[i_len][:, :, 0] + f * new1[i_len][:, :, 1]
+        new2_lola[i_len][:, :,
+                         0] = a + b * new1[i_len][:, :,
+                                                  0] + c * new1[i_len][:, :, 1]
+        new2_lola[i_len][:, :,
+                         1] = d + e * new1[i_len][:, :,
+                                                  0] + f * new1[i_len][:, :, 1]
 
-    write_object_json2(new2_lola, 'DLU', os.path.join(outdir, 'DLULOLA%s.geojson' % str(file_label)))
+    write_object_json2(
+        new2_lola, 'DLU',
+        os.path.join(outdir, 'DLULOLA%s.geojson' % str(file_label)))
 
-    write_object_json2(new1, 'DLU', os.path.join(outdir, "DLU%s.geojson" % str(file_label)))
+    write_object_json2(new1, 'DLU',
+                       os.path.join(outdir, "DLU%s.geojson" % str(file_label)))
     write_json(road_list, os.path.join(outdir, 'DLU%s.txt' % str(file_label)))
 
 
-def cont_class_object_road_v3(img, return_array, a, b, c, d, e, f, outdir='/data/libin/part15/output/full', file_label=1):
+def cont_class_object_road_v3(img,
+                              return_array,
+                              a,
+                              b,
+                              c,
+                              d,
+                              e,
+                              f,
+                              outdir='/data/libin/part15/output/full',
+                              file_label=1):
     img3 = copy.deepcopy(img)
     # 需要根据输入图像边界区域进行去除
     # 这一步将道路和background合并
@@ -674,7 +815,8 @@ def cont_class_object_road_v3(img, return_array, a, b, c, d, e, f, outdir='/data
     kernel = np.ones((9, 9), np.uint8)
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     new1 = simplify_contour3(contours, 0.0005)
     road_list = []
     object_name = "DLU"
@@ -702,7 +844,10 @@ def cont_class_object_road_v3(img, return_array, a, b, c, d, e, f, outdir='/data
             # build_list.append(build_item)
             # name001-1-15
             # 名字 编号-点号-海拔 x y z
-            build_item = object_name + str(cont_num).rjust(3, '0') + '-' + str(ii + 1) + '-' + str(height_tower) + ' ' + str(lo) + ' ' + str(la) + ' ' + str(z_tower)
+            build_item = object_name + str(cont_num).rjust(
+                3,
+                '0') + '-' + str(ii + 1) + '-' + str(height_tower) + ' ' + str(
+                    lo) + ' ' + str(la) + ' ' + str(z_tower)
             road_list.append(build_item)
         cont_num += 1
 
@@ -710,12 +855,19 @@ def cont_class_object_road_v3(img, return_array, a, b, c, d, e, f, outdir='/data
     for i_len in range(len(new2_lola)):
         # new2_lola[i_len].dtype = np.float32
         new2_lola[i_len] = new2_lola[i_len].astype(np.float32)
-        new2_lola[i_len][:, :, 0] = a + b * new1[i_len][:, :, 0] + c * new1[i_len][:, :, 1]
-        new2_lola[i_len][:, :, 1] = d + e * new1[i_len][:, :, 0] + f * new1[i_len][:, :, 1]
+        new2_lola[i_len][:, :,
+                         0] = a + b * new1[i_len][:, :,
+                                                  0] + c * new1[i_len][:, :, 1]
+        new2_lola[i_len][:, :,
+                         1] = d + e * new1[i_len][:, :,
+                                                  0] + f * new1[i_len][:, :, 1]
 
-    write_object_json2(new2_lola, 'DLU', os.path.join(outdir, 'DLULOLA%s.geojson' % str(file_label)))
+    write_object_json2(
+        new2_lola, 'DLU',
+        os.path.join(outdir, 'DLULOLA%s.geojson' % str(file_label)))
 
-    write_object_json2(new1, 'DLU', os.path.join(outdir, "DLU%s.geojson" % str(file_label)))
+    write_object_json2(new1, 'DLU',
+                       os.path.join(outdir, "DLU%s.geojson" % str(file_label)))
     write_json(road_list, os.path.join(outdir, 'DLU%s.txt' % str(file_label)))
 
 
@@ -734,12 +886,22 @@ def cont_class_object_water_v2(img, outdir='/data/libin/part15/output/full'):
     kernel = np.ones((9, 9), np.uint8)
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     new1 = simplify_contour3(contours, 0.008)
     write_object_json2(new1, 'HE', os.path.join(outdir, "HE.geojson"))
 
 
-def cont_class_object_water_v3(img, return_array, a, b, c, d, e, f, outdir='/data/libin/part15/output/full', file_label=1):
+def cont_class_object_water_v3(img,
+                               return_array,
+                               a,
+                               b,
+                               c,
+                               d,
+                               e,
+                               f,
+                               outdir='/data/libin/part15/output/full',
+                               file_label=1):
     img3 = copy.deepcopy(img)
     # 需要根据输入图像边界区域进行去除
     # 这一步将道路和background合并
@@ -754,7 +916,8 @@ def cont_class_object_water_v3(img, return_array, a, b, c, d, e, f, outdir='/dat
     kernel = np.ones((9, 9), np.uint8)
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     new1 = simplify_contour3(contours, 0.008)
     # 河流部分如果simplify会导致缺失的面积较大，因此暂时去掉，后面也可以通过调整阈值开启
     # new1 = contours
@@ -785,7 +948,10 @@ def cont_class_object_water_v3(img, return_array, a, b, c, d, e, f, outdir='/dat
             # build_list.append(build_item)
             # name001-1-15
             # 名字 编号-点号-海拔 x y z
-            build_item = object_name + str(cont_num).rjust(3, '0') + '-' + str(ii + 1) + '-' + str(height_tower) + ' ' + str(lo) + ' ' + str(la) + ' ' + str(z_tower)
+            build_item = object_name + str(cont_num).rjust(
+                3,
+                '0') + '-' + str(ii + 1) + '-' + str(height_tower) + ' ' + str(
+                    lo) + ' ' + str(la) + ' ' + str(z_tower)
             water_list.append(build_item)
         cont_num += 1
 
@@ -793,16 +959,24 @@ def cont_class_object_water_v3(img, return_array, a, b, c, d, e, f, outdir='/dat
     for i_len in range(len(new2_lola)):
         # new2_lola[i_len].dtype = np.float32
         new2_lola[i_len] = new2_lola[i_len].astype(np.float32)
-        new2_lola[i_len][:, :, 0] = a + b * new1[i_len][:, :, 0] + c * new1[i_len][:, :, 1]
-        new2_lola[i_len][:, :, 1] = d + e * new1[i_len][:, :, 0] + f * new1[i_len][:, :, 1]
+        new2_lola[i_len][:, :,
+                         0] = a + b * new1[i_len][:, :,
+                                                  0] + c * new1[i_len][:, :, 1]
+        new2_lola[i_len][:, :,
+                         1] = d + e * new1[i_len][:, :,
+                                                  0] + f * new1[i_len][:, :, 1]
 
-    write_object_json2(new2_lola, 'HE', os.path.join(outdir, 'HELOLA%s.geojson' % str(file_label)))
+    write_object_json2(
+        new2_lola, 'HE',
+        os.path.join(outdir, 'HELOLA%s.geojson' % str(file_label)))
 
-    write_object_json2(new1, 'HE', os.path.join(outdir, "HE%s.geojson" % str(file_label)))
+    write_object_json2(new1, 'HE',
+                       os.path.join(outdir, "HE%s.geojson" % str(file_label)))
     write_json(water_list, os.path.join(outdir, 'HE%s.txt' % str(file_label)))
 
 
-def cont_class_object_tower_tree_plant_v2(img, object_type=6, outdir='/data/libin/part15/output/full'):
+def cont_class_object_tower_tree_plant_v2(
+        img, object_type=6, outdir='/data/libin/part15/output/full'):
     img3 = copy.deepcopy(img)
     # 需要根据输入图像边界区域进行去除
     # 这一步将道路和background合并
@@ -815,11 +989,13 @@ def cont_class_object_tower_tree_plant_v2(img, object_type=6, outdir='/data/libi
     kernel = np.ones((9, 9), np.uint8)
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     new1 = simplify_contour3(contours, 0.008)
     if object_type == 6:
         # 铁塔
-        write_object_json2(new1, 'TIETA', os.path.join(outdir, "TIETA.geojson"))
+        write_object_json2(new1, 'TIETA', os.path.join(outdir,
+                                                       "TIETA.geojson"))
     elif object_type == 2:
         # 树
         write_object_json2(new1, 'SHU', os.path.join(outdir, "SHU.geojson"))
@@ -830,7 +1006,18 @@ def cont_class_object_tower_tree_plant_v2(img, object_type=6, outdir='/data/libi
         pass
 
 
-def cont_class_object_tower_tree_plant_v3(img, return_array, a, b, c, d, e, f, object_type=6, outdir='/data/libin/part15/output/full', file_label=1):
+def cont_class_object_tower_tree_plant_v3(
+        img,
+        return_array,
+        a,
+        b,
+        c,
+        d,
+        e,
+        f,
+        object_type=6,
+        outdir='/data/libin/part15/output/full',
+        file_label=1):
     img3 = copy.deepcopy(img)
     # 需要根据输入图像边界区域进行去除
     # 这一步将道路和background合并
@@ -843,7 +1030,8 @@ def cont_class_object_tower_tree_plant_v3(img, return_array, a, b, c, d, e, f, o
     kernel = np.ones((9, 9), np.uint8)
     thresh2 = cv2.morphologyEx(thresh2, cv2.MORPH_CLOSE, kernel)
     # contour循环的过程对这片区域重新赋值，然后可以计算road在这片区域中占比
-    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(thresh2, cv2.RETR_TREE,
+                                           cv2.CHAIN_APPROX_SIMPLE)
     new1 = simplify_contour3(contours, 0.008)
     if object_type == 6:
         tower_list = []
@@ -872,7 +1060,10 @@ def cont_class_object_tower_tree_plant_v3(img, return_array, a, b, c, d, e, f, o
                 # build_list.append(build_item)
                 # name001-1-15
                 # 名字 编号-点号-塔高 x y z
-                build_item = object_name + str(cont_num).rjust(3, '0') + '-' + str(ii + 1) + '-' + str(height_tower) + ' ' + str(lo) + ' ' + str(la) + ' ' + str(z_tower)
+                build_item = object_name + str(cont_num).rjust(
+                    3, '0') + '-' + str(ii + 1) + '-' + str(
+                        height_tower) + ' ' + str(lo) + ' ' + str(
+                            la) + ' ' + str(z_tower)
                 tower_list.append(build_item)
             cont_num += 1
 
@@ -880,13 +1071,20 @@ def cont_class_object_tower_tree_plant_v3(img, return_array, a, b, c, d, e, f, o
         for i_len in range(len(new2_lola)):
             # new2_lola[i_len].dtype = np.float32
             new2_lola[i_len] = new2_lola[i_len].astype(np.float32)
-            new2_lola[i_len][:, :, 0] = a + b * new1[i_len][:, :, 0] + c * new1[i_len][:, :, 1]
-            new2_lola[i_len][:, :, 1] = d + e * new1[i_len][:, :, 0] + f * new1[i_len][:, :, 1]
+            new2_lola[i_len][:, :, 0] = a + b * new1[
+                i_len][:, :, 0] + c * new1[i_len][:, :, 1]
+            new2_lola[i_len][:, :, 1] = d + e * new1[
+                i_len][:, :, 0] + f * new1[i_len][:, :, 1]
 
-        write_object_json2(new2_lola, 'TIETA', os.path.join(outdir, 'TIETALOLA%s.geojson' % str(file_label)))
+        write_object_json2(
+            new2_lola, 'TIETA',
+            os.path.join(outdir, 'TIETALOLA%s.geojson' % str(file_label)))
 
-        write_object_json2(new1, 'TIETA', os.path.join(outdir, "TIETA%s.geojson" % str(file_label)))
-        write_json(tower_list, os.path.join(outdir, 'TIETA%s.txt' % str(file_label)))
+        write_object_json2(
+            new1, 'TIETA',
+            os.path.join(outdir, "TIETA%s.geojson" % str(file_label)))
+        write_json(tower_list,
+                   os.path.join(outdir, 'TIETA%s.txt' % str(file_label)))
     elif object_type == 2:
         shu_list = []
         object_name = "SHU"
@@ -914,7 +1112,10 @@ def cont_class_object_tower_tree_plant_v3(img, return_array, a, b, c, d, e, f, o
                 # build_list.append(build_item)
                 # name001-1-15
                 # 名字 编号-点号-塔高 x y z
-                build_item = object_name + str(cont_num).rjust(3, '0') + '-' + str(ii + 1) + '-' + str(height_tower) + ' ' + str(lo) + ' ' + str(la) + ' ' + str(z_tower)
+                build_item = object_name + str(cont_num).rjust(
+                    3, '0') + '-' + str(ii + 1) + '-' + str(
+                        height_tower) + ' ' + str(lo) + ' ' + str(
+                            la) + ' ' + str(z_tower)
                 shu_list.append(build_item)
             cont_num += 1
 
@@ -922,13 +1123,20 @@ def cont_class_object_tower_tree_plant_v3(img, return_array, a, b, c, d, e, f, o
         for i_len in range(len(new2_lola)):
             # new2_lola[i_len].dtype = np.float32
             new2_lola[i_len] = new2_lola[i_len].astype(np.float32)
-            new2_lola[i_len][:, :, 0] = a + b * new1[i_len][:, :, 0] + c * new1[i_len][:, :, 1]
-            new2_lola[i_len][:, :, 1] = d + e * new1[i_len][:, :, 0] + f * new1[i_len][:, :, 1]
+            new2_lola[i_len][:, :, 0] = a + b * new1[
+                i_len][:, :, 0] + c * new1[i_len][:, :, 1]
+            new2_lola[i_len][:, :, 1] = d + e * new1[
+                i_len][:, :, 0] + f * new1[i_len][:, :, 1]
 
-        write_object_json2(new2_lola, 'SHU', os.path.join(outdir, 'SHULOLA%s.geojson' % str(file_label)))
+        write_object_json2(
+            new2_lola, 'SHU',
+            os.path.join(outdir, 'SHULOLA%s.geojson' % str(file_label)))
 
-        write_object_json2(new1, 'SHU', os.path.join(outdir, "SHU%s.geojson" % str(file_label)))
-        write_json(shu_list, os.path.join(outdir, 'SHU%s.txt' % str(file_label)))
+        write_object_json2(
+            new1, 'SHU', os.path.join(outdir,
+                                      "SHU%s.geojson" % str(file_label)))
+        write_json(shu_list, os.path.join(outdir,
+                                          'SHU%s.txt' % str(file_label)))
     elif object_type == 5:
         zb_list = []
         object_name = "ZB"
@@ -956,7 +1164,10 @@ def cont_class_object_tower_tree_plant_v3(img, return_array, a, b, c, d, e, f, o
                 # build_list.append(build_item)
                 # name001-1-15
                 # 名字 编号-点号-塔高 x y z
-                build_item = object_name + str(cont_num).rjust(3, '0') + '-' + str(ii + 1) + '-' + str(height_tower) + ' ' + str(lo) + ' ' + str(la) + ' ' + str(z_tower)
+                build_item = object_name + str(cont_num).rjust(
+                    3, '0') + '-' + str(ii + 1) + '-' + str(
+                        height_tower) + ' ' + str(lo) + ' ' + str(
+                            la) + ' ' + str(z_tower)
                 zb_list.append(build_item)
             cont_num += 1
 
@@ -964,12 +1175,17 @@ def cont_class_object_tower_tree_plant_v3(img, return_array, a, b, c, d, e, f, o
         for i_len in range(len(new2_lola)):
             # new2_lola[i_len].dtype = np.float32
             new2_lola[i_len] = new2_lola[i_len].astype(np.float32)
-            new2_lola[i_len][:, :, 0] = a + b * new1[i_len][:, :, 0] + c * new1[i_len][:, :, 1]
-            new2_lola[i_len][:, :, 1] = d + e * new1[i_len][:, :, 0] + f * new1[i_len][:, :, 1]
+            new2_lola[i_len][:, :, 0] = a + b * new1[
+                i_len][:, :, 0] + c * new1[i_len][:, :, 1]
+            new2_lola[i_len][:, :, 1] = d + e * new1[
+                i_len][:, :, 0] + f * new1[i_len][:, :, 1]
 
-        write_object_json2(new2_lola, 'ZB', os.path.join(outdir, 'ZBLOLA%s.geojson' % str(file_label)))
+        write_object_json2(
+            new2_lola, 'ZB',
+            os.path.join(outdir, 'ZBLOLA%s.geojson' % str(file_label)))
 
-        write_object_json2(new1, 'ZB', os.path.join(outdir, "ZB%s.geojson" % str(file_label)))
+        write_object_json2(
+            new1, 'ZB', os.path.join(outdir, "ZB%s.geojson" % str(file_label)))
         write_json(zb_list, os.path.join(outdir, 'ZB%s.txt' % str(file_label)))
     else:
         pass
@@ -996,7 +1212,8 @@ def extract_power_line(return_array, outdir='/data/libin/part15/output/full'):
     # img_array = return_array.repeat(3, -1)
     # img_array = img_array.astype(np.uint8)
 
-    contours, hierarchy = cv2.findContours(np.uint8(thresh2), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(
+        np.uint8(thresh2), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
     real_line_contours = []
     generate_line_contours = []
     for item in contours:
@@ -1059,15 +1276,33 @@ def extract_power_line(return_array, outdir='/data/libin/part15/output/full'):
                 # for ii in range(len(point_l1_list)):
                 #     cv2.circle(img_array, (point_l1_list[ii][0], point_l1_list[ii][1]), 8, (255, 0, 255), 4)
                 #     cv2.circle(img_array, (point_l2_list[ii][0], point_l2_list[ii][1]), 8, (255, 0, 255), 4)
-                generate_line_contours.append(np.array(point_l1_list)[:, np.newaxis, :])
-                generate_line_contours.append(np.array(point_l2_list)[:, np.newaxis, :])
+                generate_line_contours.append(
+                    np.array(point_l1_list)[:, np.newaxis, :])
+                generate_line_contours.append(
+                    np.array(point_l2_list)[:, np.newaxis, :])
                 # cv2.drawContours(img_array, [box_min], 0, (0, 0, 255), 2)
                 # cv2.drawContours(img_array, [box], 0, (0, 255, 255), 2)
-    write_object_json2(generate_line_contours, 'DLX', os.path.join(outdir, "DLX.geojson"), Not_line=False)
+    write_object_json2(
+        generate_line_contours,
+        'DLX',
+        os.path.join(outdir, "DLX.geojson"),
+        Not_line=False)
     # cv2.imwrite('/data/libin/part15/ngv11.png', img_array)
 
 
-def extract_power_line_v3(return_array, return_height_array, height_vector, xx, yy, zz, a, b, c, d, e, f, outdir='/data/libin/part15/output/full'):
+def extract_power_line_v3(return_array,
+                          return_height_array,
+                          height_vector,
+                          xx,
+                          yy,
+                          zz,
+                          a,
+                          b,
+                          c,
+                          d,
+                          e,
+                          f,
+                          outdir='/data/libin/part15/output/full'):
 
     # return_array = return_array.transpose([1, 0, 2])
     return_array[return_array == 7] = 255
@@ -1088,7 +1323,8 @@ def extract_power_line_v3(return_array, return_height_array, height_vector, xx, 
     # img_array = return_array.repeat(3, -1)
     # img_array = img_array.astype(np.uint8)
 
-    contours, hierarchy = cv2.findContours(np.uint8(thresh2), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(
+        np.uint8(thresh2), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
     real_line_contours = []
     generate_line_contours = []
     roi_contours = []
@@ -1162,21 +1398,41 @@ def extract_power_line_v3(return_array, return_height_array, height_vector, xx, 
                 for i_vector in height_vector:
                     lo = xx[i_vector]
                     la = yy[i_vector]
-                    x = int((f * lo - c * la - a * f + c * d) / (b * f - c * e))
-                    y = int((e * lo - b * la - a * e + b * d) / (c * e - b * f))
+                    x = int(
+                        (f * lo - c * la - a * f + c * d) / (b * f - c * e))
+                    y = int(
+                        (e * lo - b * la - a * e + b * d) / (c * e - b * f))
                     height_list.append([x, y])
 
                 # for ii in range(len(point_l1_list)):
                 #     cv2.circle(img_array, (point_l1_list[ii][0], point_l1_list[ii][1]), 8, (255, 0, 255), 4)
                 #     cv2.circle(img_array, (point_l2_list[ii][0], point_l2_list[ii][1]), 8, (255, 0, 255), 4)
-                generate_line_contours.append(np.array(point_l1_list)[:, np.newaxis, :])
-                generate_line_contours.append(np.array(point_l2_list)[:, np.newaxis, :])
+                generate_line_contours.append(
+                    np.array(point_l1_list)[:, np.newaxis, :])
+                generate_line_contours.append(
+                    np.array(point_l2_list)[:, np.newaxis, :])
                 # cv2.drawContours(img_array, [box_min], 0, (0, 0, 255), 2)
                 # cv2.drawContours(img_array, [box], 0, (0, 255, 255), 2)
-    write_object_json2(generate_line_contours, 'DLX', os.path.join(outdir, "DLX.geojson"), Not_line=False)
+    write_object_json2(
+        generate_line_contours,
+        'DLX',
+        os.path.join(outdir, "DLX.geojson"),
+        Not_line=False)
 
 
-def extract_power_line_v4(return_array, return_height_array, height_vector, xx, yy, zz, a, b, c, d, e, f, outdir='/data/libin/part15/output/full'):
+def extract_power_line_v4(return_array,
+                          return_height_array,
+                          height_vector,
+                          xx,
+                          yy,
+                          zz,
+                          a,
+                          b,
+                          c,
+                          d,
+                          e,
+                          f,
+                          outdir='/data/libin/part15/output/full'):
     # return_array = return_array.transpose([1, 0, 2])
     return_array[return_array == 7] = 255
     return_array[return_array != 255] = 0
@@ -1184,7 +1440,8 @@ def extract_power_line_v4(return_array, return_height_array, height_vector, xx, 
     kernel = np.ones((9, 9), np.uint8)
     thresh2 = cv2.morphologyEx(return_array, cv2.MORPH_CLOSE, kernel)
 
-    contours, hierarchy = cv2.findContours(np.uint8(thresh2), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(
+        np.uint8(thresh2), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
     real_line_contours = []
     generate_line_contours = []
     roi_contours = []
@@ -1221,7 +1478,8 @@ def extract_power_line_v4(return_array, return_height_array, height_vector, xx, 
                     # 对每段线段10等分
                     point_l1_list.append([A[0], A[1]])
                     point_l2_list.append([D[0], D[1]])
-                    point_center_list.append([(A[0] + D[0]) // 2, (A[1] + D[1]) // 2])
+                    point_center_list.append([(A[0] + D[0]) // 2,
+                                              (A[1] + D[1]) // 2])
 
                     for i_point in range(1, 10):
                         y_ep = np.int0(A[1] + (B[1] - A[1]) * i_point / Divid)
@@ -1231,18 +1489,21 @@ def extract_power_line_v4(return_array, return_height_array, height_vector, xx, 
                         y_ep2 = np.int0(D[1] + (C[1] - D[1]) * i_point / Divid)
                         x_ep2 = np.int0(D[0] + (C[0] - D[0]) * i_point / Divid)
                         point_l2_list.append([x_ep2, y_ep2])
-                        point_center_list.append([(x_ep + x_ep2) // 2, (y_ep + y_ep2) // 2])
+                        point_center_list.append([(x_ep + x_ep2) // 2,
+                                                  (y_ep + y_ep2) // 2])
 
                     point_l1_list.append([B[0], B[1]])
                     point_l2_list.append([C[0], C[1]])
-                    point_center_list.append([(B[0] + C[0]) // 2, (B[1] + C[1]) // 2])
+                    point_center_list.append([(B[0] + C[0]) // 2,
+                                              (B[1] + C[1]) // 2])
 
                 else:
                     # 最长的边是BC, AD
                     point_l1_list.append([B[0], B[1]])
                     point_l2_list.append([A[0], A[1]])
 
-                    point_center_list.append([(B[0] + A[0]) // 2, (B[1] + A[1]) // 2])
+                    point_center_list.append([(B[0] + A[0]) // 2,
+                                              (B[1] + A[1]) // 2])
                     for i_point in range(1, 10):
                         y_ep = np.int0(B[1] + (C[1] - B[1]) * i_point / Divid)
                         x_ep = np.int0(B[0] + (C[0] - B[0]) * i_point / Divid)
@@ -1252,11 +1513,13 @@ def extract_power_line_v4(return_array, return_height_array, height_vector, xx, 
                         x_ep2 = np.int0(A[0] + (D[0] - A[0]) * i_point / Divid)
                         point_l2_list.append([x_ep2, y_ep2])
 
-                        point_center_list.append([(x_ep + x_ep2) // 2, (y_ep + y_ep2) // 2])
+                        point_center_list.append([(x_ep + x_ep2) // 2,
+                                                  (y_ep + y_ep2) // 2])
 
                     point_l1_list.append([C[0], C[1]])
                     point_l2_list.append([D[0], D[1]])
-                    point_center_list.append([(C[0] + D[0]) // 2, (C[1] + D[1]) // 2])
+                    point_center_list.append([(C[0] + D[0]) // 2,
+                                              (C[1] + D[1]) // 2])
 
                 height_list = []
                 # 需要将数组映射回点云空间，找所有对应的高度，可以使用外接矩形，在取点的时候只选择标签为7的点
@@ -1265,21 +1528,41 @@ def extract_power_line_v4(return_array, return_height_array, height_vector, xx, 
                 for i_vector in height_vector:
                     lo = xx[i_vector]
                     la = yy[i_vector]
-                    x = int((f * lo - c * la - a * f + c * d) / (b * f - c * e))
-                    y = int((e * lo - b * la - a * e + b * d) / (c * e - b * f))
+                    x = int(
+                        (f * lo - c * la - a * f + c * d) / (b * f - c * e))
+                    y = int(
+                        (e * lo - b * la - a * e + b * d) / (c * e - b * f))
                     height_list.append([x, y])
 
                 # for ii in range(len(point_l1_list)):
                 #     cv2.circle(img_array, (point_l1_list[ii][0], point_l1_list[ii][1]), 8, (255, 0, 255), 4)
                 #     cv2.circle(img_array, (point_l2_list[ii][0], point_l2_list[ii][1]), 8, (255, 0, 255), 4)
-                generate_line_contours.append(np.array(point_l1_list)[:, np.newaxis, :])
-                generate_line_contours.append(np.array(point_l2_list)[:, np.newaxis, :])
+                generate_line_contours.append(
+                    np.array(point_l1_list)[:, np.newaxis, :])
+                generate_line_contours.append(
+                    np.array(point_l2_list)[:, np.newaxis, :])
                 # cv2.drawContours(img_array, [box_min], 0, (0, 0, 255), 2)
                 # cv2.drawContours(img_array, [box], 0, (0, 255, 255), 2)
-    write_object_json2(generate_line_contours, 'DLX', os.path.join(outdir, "DLX.geojson"), Not_line=False)
+    write_object_json2(
+        generate_line_contours,
+        'DLX',
+        os.path.join(outdir, "DLX.geojson"),
+        Not_line=False)
 
 
-def extract_power_line_v5(return_array, height_class, xx, yy, zzz, a, b, c, d, e, f, outdir, file_label=1):
+def extract_power_line_v5(return_array,
+                          height_class,
+                          xx,
+                          yy,
+                          zzz,
+                          a,
+                          b,
+                          c,
+                          d,
+                          e,
+                          f,
+                          outdir,
+                          file_label=1):
     '''
     提取电力线骨干
     1. 找出所有线
@@ -1294,7 +1577,8 @@ def extract_power_line_v5(return_array, height_class, xx, yy, zzz, a, b, c, d, e
     kernel = np.ones((9, 9), np.uint8)
     thresh2 = cv2.morphologyEx(return_array, cv2.MORPH_CLOSE, kernel)
 
-    contours, hierarchy = cv2.findContours(np.uint8(thresh2), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours, hierarchy = cv2.findContours(
+        np.uint8(thresh2), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
     print('the length of contours', len(contours))
     real_line_contours = []
     generate_line_contours = []
@@ -1336,7 +1620,8 @@ def extract_power_line_v5(return_array, height_class, xx, yy, zzz, a, b, c, d, e
                     # 对每段线段10等分
                     point_l1_list.append([A[0], A[1]])
                     point_l2_list.append([D[0], D[1]])
-                    point_center_list.append([(A[0] + D[0]) // 2, (A[1] + D[1]) // 2])
+                    point_center_list.append([(A[0] + D[0]) // 2,
+                                              (A[1] + D[1]) // 2])
                     for i_point in range(1, 10):
                         y_ep = np.int0(A[1] + (B[1] - A[1]) * i_point / Divid)
                         x_ep = np.int0(A[0] + (B[0] - A[0]) * i_point / Divid)
@@ -1345,16 +1630,19 @@ def extract_power_line_v5(return_array, height_class, xx, yy, zzz, a, b, c, d, e
                         y_ep2 = np.int0(D[1] + (C[1] - D[1]) * i_point / Divid)
                         x_ep2 = np.int0(D[0] + (C[0] - D[0]) * i_point / Divid)
                         point_l2_list.append([x_ep2, y_ep2])
-                        point_center_list.append([(x_ep + x_ep2) // 2, (y_ep + y_ep2) // 2])
+                        point_center_list.append([(x_ep + x_ep2) // 2,
+                                                  (y_ep + y_ep2) // 2])
 
                     point_l1_list.append([B[0], B[1]])
                     point_l2_list.append([C[0], C[1]])
-                    point_center_list.append([(B[0] + C[0]) // 2, (B[1] + C[1]) // 2])
+                    point_center_list.append([(B[0] + C[0]) // 2,
+                                              (B[1] + C[1]) // 2])
                 else:
                     # 最长的边是BC, AD
                     point_l1_list.append([B[0], B[1]])
                     point_l2_list.append([A[0], A[1]])
-                    point_center_list.append([(B[0] + A[0]) // 2, (B[1] + A[1]) // 2])
+                    point_center_list.append([(B[0] + A[0]) // 2,
+                                              (B[1] + A[1]) // 2])
                     for i_point in range(1, 10):
                         y_ep = np.int0(B[1] + (C[1] - B[1]) * i_point / Divid)
                         x_ep = np.int0(B[0] + (C[0] - B[0]) * i_point / Divid)
@@ -1362,11 +1650,13 @@ def extract_power_line_v5(return_array, height_class, xx, yy, zzz, a, b, c, d, e
                         y_ep2 = np.int0(A[1] + (D[1] - A[1]) * i_point / Divid)
                         x_ep2 = np.int0(A[0] + (D[0] - A[0]) * i_point / Divid)
                         point_l2_list.append([x_ep2, y_ep2])
-                        point_center_list.append([(x_ep + x_ep2) // 2, (y_ep + y_ep2) // 2])
+                        point_center_list.append([(x_ep + x_ep2) // 2,
+                                                  (y_ep + y_ep2) // 2])
 
                     point_l1_list.append([C[0], C[1]])
                     point_l2_list.append([D[0], D[1]])
-                    point_center_list.append([(C[0] + D[0]) // 2, (C[1] + D[1]) // 2])
+                    point_center_list.append([(C[0] + D[0]) // 2,
+                                              (C[1] + D[1]) // 2])
 
                 for ii in range(len(point_l1_list)):
                     # cv2.circle(img_array, (point_l1_list[ii][0], point_l1_list[ii][1]), 8, (255, 0, 255), 4)
@@ -1410,19 +1700,30 @@ def extract_power_line_v5(return_array, height_class, xx, yy, zzz, a, b, c, d, e
                             la_min = d + e * x_max + f * y_max
                             la_max = d + e * x_min + f * y_min
 
-                    idx_list = idx_line[np.where((xx_line > lo_min) & (xx_line < lo_max) & (yy_line > la_min) & (yy_line < la_max))[0]]
+                    idx_list = idx_line[np.where((xx_line > lo_min)
+                                                 & (xx_line < lo_max)
+                                                 & (yy_line > la_min)
+                                                 & (yy_line < la_max))[0]]
                     # 防止出现?
                     if len(idx_list) > 0:
                         z_max_idx = np.argmax(zzz[idx_list])
-                        point_center_hight_list.append([xx[idx_list][z_max_idx], yy[idx_list][z_max_idx], np.max(zzz[idx_list])])
+                        point_center_hight_list.append([
+                            xx[idx_list][z_max_idx], yy[idx_list][z_max_idx],
+                            np.max(zzz[idx_list])
+                        ])
 
-                        line_item = object_name + str(cont_num).rjust(3, '0') + '-' + str(ii + 1) + ' ' + str(point_center_hight_list[-1][0]) + ' ' + str(point_center_hight_list[-1][1]) + ' ' + str(point_center_hight_list[-1][2])
+                        line_item = object_name + str(cont_num).rjust(
+                            3, '0') + '-' + str(ii + 1) + ' ' + str(
+                                point_center_hight_list[-1][0]) + ' ' + str(
+                                    point_center_hight_list[-1][1]
+                                ) + ' ' + str(point_center_hight_list[-1][2])
                         line_list.append(line_item)
                 cont_num += 1
 
                 # generate_line_contours.append(np.array(point_l1_list)[:, np.newaxis, :])
                 # generate_line_contours.append(np.array(point_l2_list)[:, np.newaxis, :])
-                generate_line_contours.append(np.array(point_center_list)[:, np.newaxis, :])
+                generate_line_contours.append(
+                    np.array(point_center_list)[:, np.newaxis, :])
                 generate_line_center_contours.append(point_center_hight_list)
 
                 # cv2.drawContours(img_array, [box_min], 0, (0, 0, 255), 2)
@@ -1432,10 +1733,20 @@ def extract_power_line_v5(return_array, height_class, xx, yy, zzz, a, b, c, d, e
     for i_len in range(len(new2_lola)):
         new2_lola[i_len] = new2_lola[i_len].astype(np.float32)
         # 将2D坐标转换至3D坐标
-        new2_lola[i_len][:, :, 0] = a + b * generate_line_contours[i_len][:, :, 0] + c * generate_line_contours[i_len][:, :, 1]
-        new2_lola[i_len][:, :, 1] = d + e * generate_line_contours[i_len][:, :, 0] + f * generate_line_contours[i_len][:, :, 1]
+        new2_lola[i_len][:, :, 0] = a + b * generate_line_contours[
+            i_len][:, :, 0] + c * generate_line_contours[i_len][:, :, 1]
+        new2_lola[i_len][:, :, 1] = d + e * generate_line_contours[
+            i_len][:, :, 0] + f * generate_line_contours[i_len][:, :, 1]
 
-    write_object_json2(new2_lola, 'DLX', os.path.join(outdir, 'DLXLOLA%s.geojson' % str(file_label)), Not_line=False)
+    write_object_json2(
+        new2_lola,
+        'DLX',
+        os.path.join(outdir, 'DLXLOLA%s.geojson' % str(file_label)),
+        Not_line=False)
 
-    write_object_json2(generate_line_contours, 'DLX', os.path.join(outdir, "DLX%s.geojson" % file_label), Not_line=False)
+    write_object_json2(
+        generate_line_contours,
+        'DLX',
+        os.path.join(outdir, "DLX%s.geojson" % file_label),
+        Not_line=False)
     write_json(line_list, os.path.join(outdir, 'DLX%s.txt' % file_label))

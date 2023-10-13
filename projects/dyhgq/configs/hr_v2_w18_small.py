@@ -65,14 +65,6 @@ keep_ratio = False
 train_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations', reduce_zero_label=reduce_zero_label),
-    # mosaic 有问题
-    # dict(
-    #     type='RandomMosaic',
-    #     prob=1.0,
-    #     img_scale=(192, 192),
-    #     center_ratio_range=(0.5, 1.5),
-    #     pad_val=0,
-    #     seg_pad_val=0),
     dict(type='RandomRotate', prob=0.5, degree=15, pad_val=0, seg_pad_val=0),
     dict(
         type='Resize',
@@ -151,7 +143,8 @@ log_config = dict(
 dist_params = dict(backend='nccl')
 log_level = 'INFO'
 load_from = None
-resume_from = 'work_dirs/dyhgq/hrv2w18sFCN/iter_20000.pth'
+# resume_from = 'work_dirs/dyhgq/hrv2w18sFCN/iter_20000.pth'
+resume_from = None
 workflow = [('train', 1)]
 cudnn_benchmark = True
 optimizer = dict(type='SGD', lr=0.02, momentum=0.9, weight_decay=0.0005)

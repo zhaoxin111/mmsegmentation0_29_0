@@ -5,6 +5,11 @@ from mmcv.cnn import ConvModule, DepthwiseSeparableConvModule
 
 from ..builder import HEADS
 from .decode_head import BaseDecodeHead
+from mmseg.ops import resize
+from mmcv.runner import BaseModule, auto_fp16, force_fp32
+from ..losses import accuracy
+from ..builder import build_loss
+from mmseg.core import eval_metrics, intersect_and_union
 
 
 @HEADS.register_module()
@@ -108,3 +113,197 @@ class FCNHead(BaseDecodeHead):
         output = self._forward_feature(inputs)
         output = self.cls_seg(output)
         return output
+
+
+@HEADS.register_module()
+class FCNHead_occupancy(FCNHead):
+
+    def __init__(self,
+                 num_convs=2,
+                 kernel_size=3,
+                 concat_input=True,
+                 dilation=1,
+                 use_DW=False,
+                 channels=64,
+                 resolution=224,
+                 **kwargs):
+        super().__init__(
+            num_convs,
+            kernel_size,
+            concat_input,
+            dilation,
+            use_DW,
+            channels=channels,
+            **kwargs)
+        self.resolution = resolution
+        self.conv_seg = nn.Conv2d(
+            channels, self.out_channels * resolution, kernel_size=1)
+
+    def cls_seg(self, feat):
+        """Classify each pixel."""
+        if self.dropout is not None:
+            feat = self.dropout(feat)
+        output = self.conv_seg(feat)
+        return output
+
+    def forward(self, inputs):
+        """Forward function."""
+
+        output = self._forward_feature(inputs)
+
+        seg_logit = self.cls_seg(output)
+        seg_logit = resize(
+            input=seg_logit,
+            size=[self.resolution, self.resolution],
+            mode=self.resize_mode,
+            align_corners=self.align_corners)
+
+        batch, _, h, w = seg_logit.shape
+        seg_logit = torch.permute(seg_logit, (0, 2, 3, 1))
+        seg_logit = seg_logit.reshape(batch, h, w, self.resolution,
+                                      self.num_classes)
+        seg_logit = torch.permute(seg_logit, (0, 4, 1, 2, 3))  # batch,cls,xy,z
+
+        batch, num_classes, l, w, h = seg_logit.shape
+        seg_logit = seg_logit.reshape(batch, num_classes, l * w, h)
+        return seg_logit
+
+    @force_fp32(apply_to=('seg_logit', ))
+    def losses(self, seg_logit, seg_label):
+        """Compute segmentation loss."""
+        loss = dict()
+
+        batch = seg_logit.shape[0]
+        if self.sampler is not None:
+            seg_weight = self.sampler.sample(seg_logit, seg_label)
+        else:
+            seg_weight = None
+
+        seg_label = seg_label.squeeze(1)
+        seg_label = seg_label.reshape(batch, -1, self.resolution)
+
+        if not isinstance(self.loss_decode, nn.ModuleList):
+            losses_decode = [self.loss_decode]
+        else:
+            losses_decode = self.loss_decode
+        for loss_decode in losses_decode:
+            if loss_decode.loss_name not in loss:
+                loss[loss_decode.loss_name] = loss_decode(
+                    seg_logit,
+                    seg_label,
+                    weight=seg_weight,
+                    ignore_index=self.ignore_index)
+            else:
+                loss[loss_decode.loss_name] += loss_decode(
+                    seg_logit,
+                    seg_label,
+                    weight=seg_weight,
+                    ignore_index=self.ignore_index)
+
+        loss['acc_seg'] = accuracy(
+            seg_logit, seg_label, ignore_index=self.ignore_index)
+        return loss
+
+
+@HEADS.register_module()
+class FCNHead_occupancy_QAT(BaseModule):
+
+    def __init__(
+        self,
+        resolution,
+        num_classes,
+        ignore_index,
+        align_corners=False,
+        out_channels=-1,
+        loss_decode=dict(
+            type='CrossEntropyLoss', use_sigmoid=False, loss_weight=1.0),
+    ):
+        super().__init__()
+        self.resolution = resolution
+        self.ignore_index = ignore_index
+        self.num_classes = num_classes
+        self.align_corners = align_corners
+        self.out_channels = out_channels
+        if isinstance(loss_decode, dict):
+            self.loss_decode = build_loss(loss_decode)
+        elif isinstance(loss_decode, (list, tuple)):
+            self.loss_decode = nn.ModuleList()
+            for loss in loss_decode:
+                self.loss_decode.append(build_loss(loss))
+        else:
+            raise TypeError(f'loss_decode must be a dict or sequence of dict,\
+                but got {type(loss_decode)}')
+
+    def forward(self, inputs):
+        """Forward function."""
+        return inputs
+
+    @force_fp32(apply_to=('seg_logit', ))
+    def losses(self, seg_logit, seg_label):
+        """Compute segmentation loss."""
+        loss = dict()
+
+        batch = seg_logit.shape[0]
+        seg_weight = None
+
+        seg_label = seg_label.squeeze(1)
+        seg_label = seg_label.reshape(batch, -1, self.resolution)
+
+        if not isinstance(self.loss_decode, nn.ModuleList):
+            losses_decode = [self.loss_decode]
+        else:
+            losses_decode = self.loss_decode
+        for loss_decode in losses_decode:
+            if loss_decode.loss_name not in loss:
+                loss[loss_decode.loss_name] = loss_decode(
+                    seg_logit,
+                    seg_label,
+                    weight=seg_weight,
+                    ignore_index=self.ignore_index)
+            else:
+                loss[loss_decode.loss_name] += loss_decode(
+                    seg_logit,
+                    seg_label,
+                    weight=seg_weight,
+                    ignore_index=self.ignore_index)
+
+        loss['acc_seg'] = accuracy(
+            seg_logit, seg_label, ignore_index=self.ignore_index)
+        return loss
+
+    def forward_train(self, inputs, img_metas, gt_semantic_seg, train_cfg):
+        """Forward function for training.
+        Args:
+            inputs (list[Tensor]): List of multi-level img features.
+            img_metas (list[dict]): List of image info dict where each dict
+                has: 'img_shape', 'scale_factor', 'flip', and may also contain
+                'filename', 'ori_shape', 'pad_shape', and 'img_norm_cfg'.
+                For details on the values of these keys see
+                `mmseg/datasets/pipelines/formatting.py:Collect`.
+            gt_semantic_seg (Tensor): Semantic segmentation masks
+                used if the architecture supports semantic segmentation task.
+            train_cfg (dict): The training config.
+
+        Returns:
+            dict[str, Tensor]: a dictionary of loss components
+        """
+        seg_logits = self(inputs)
+        losses = self.losses(seg_logits, gt_semantic_seg)
+        return losses
+
+    def forward_test(self, inputs, img_metas, test_cfg):
+        """Forward function for testing.
+
+        Args:
+            inputs (list[Tensor]): List of multi-level img features.
+            img_metas (list[dict]): List of image info dict where each dict
+                has: 'img_shape', 'scale_factor', 'flip', and may also contain
+                'filename', 'ori_shape', 'pad_shape', and 'img_norm_cfg'.
+                For details on the values of these keys see
+                `mmseg/datasets/pipelines/formatting.py:Collect`.
+            test_cfg (dict): The testing config.
+
+        Returns:
+            Tensor: Output segmentation map.
+        """
+        return self.forward(inputs)
