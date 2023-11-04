@@ -4,6 +4,7 @@ from typing import DefaultDict
 from time import time
 import mmcv
 import numpy as np
+import os
 
 from ..builder import PIPELINES
 
@@ -281,6 +282,10 @@ def process_pcd(pcd_path,
     """
 
     pcd = np.loadtxt(pcd_path)
+    if 'multiCrane' in pcd_path:
+        is_multiCrane = True
+    else:
+        is_multiCrane = False
 
     # del some pcd
     if len(del_pcd_labels) > 0 and del_pcd_ratio > 0:
@@ -297,8 +302,8 @@ def process_pcd(pcd_path,
     elif pseudo_view == 'yz':  # 倾斜视角
         if is_training:
             r_y = np.random.uniform(-np.pi, np.pi)
-            r_x = np.random.uniform(-np.pi / 4 - np.pi / 18,
-                                    -np.pi / 4 + np.pi / 18)
+            r_x = np.random.uniform(-np.pi / 4 - np.pi / 9,
+                                    -np.pi / 4 + np.pi / 9)
         else:
             r_y = 0
             r_x = -np.pi / 4
@@ -358,7 +363,28 @@ def process_pcd(pcd_path,
         resolution=resolution,
         ignore_label=ignore_label,
         img_padding=img_padding,
-        is_traing=is_training)
+        is_traing=is_training,
+        return_valid_coords=False,
+        is_multiCrane=is_multiCrane)
+
+    # voxel_grid, voxel_mask, coord_tuples, valid_mask = transform_occupancy(
+    #     pcd=pcd,
+    #     resolution=resolution,
+    #     ignore_label=ignore_label,
+    #     img_padding=img_padding,
+    #     return_valid_coords=True,
+    #     is_traing=is_training,
+    #     is_multiCrane=is_multiCrane)
+    # # grid->pcd
+    # i, j, k = tuple(zip(*coord_tuples))
+    # pred_labels = voxel_mask[i, j, k]
+    # pred_pcd = np.concatenate(
+    #     [pcd[valid_mask, :3], pred_labels.reshape(-1, 1)], 1)
+
+    # save_path = os.path.join(
+    #     'work_dirs/pcd/occupancy_viewyz_mulScaleCrane/train_pcd',
+    #     os.path.basename(pcd_path))
+    # np.savetxt(save_path, pred_pcd)
 
     return img, mask
 
@@ -407,33 +433,45 @@ def transform_pcd2feature(pcd, resolution, in_channels, fill_value,
     return img, mask
 
 
-def transform_occupancy(pcd,
-                        resolution,
-                        ignore_label,
-                        img_padding,
-                        return_valid_coords=False,
-                        is_traing=False):
-    t1 = time()
+def transform_occupancy(pcd, resolution, ignore_label, img_padding,
+                        return_valid_coords, is_traing, is_multiCrane):
     voxel_grid = np.full((resolution, resolution, resolution), img_padding,
                          np.float32)
     voxel_mask = np.full((resolution, resolution, resolution),
                          ignore_label,
                          dtype=np.uint8)
     # select pts in range
-    diaobi_end_idx = np.argmin(pcd[:, 1])
-    diaobi_end_kp = pcd[diaobi_end_idx]
-    if is_traing:
-        r = np.random.uniform(10, 25)
-        ymin = diaobi_end_kp[1] - np.random.uniform(-1, 2)
-        ymax = np.max(pcd[:, 1]) + np.random.uniform(0, 2)
+    diaobi_pts = pcd[pcd[:, 3] == 2]
+    diaobi_end_idx = np.argmin(diaobi_pts[:, 1])
+    diaobi_end_kp = diaobi_pts[diaobi_end_idx]
+    diaowu_pts = pcd[pcd[:, 3] == 1]
+    max_y_diaowu = max(diaowu_pts[:, 1]) if len(diaowu_pts) > 0 else -1000
+
+    if is_multiCrane:
+        if is_traing:
+            r = np.random.uniform(20, 40)
+        else:
+            r = 35
     else:
-        r = 15
+        if is_traing:
+            r = np.random.uniform(15, 25)
+        else:
+            r = 20
+
+    if is_traing:
+        ymin = diaobi_end_kp[1] - np.random.uniform(-2, 2)
+        ymax = max(max(diaobi_pts[1]), max_y_diaowu) + np.random.uniform(3, 6)
+        diaobi_center_noise = np.random.uniform(0, 5, (3, ))
+    else:
+
         ymin = diaobi_end_kp[1]
-        ymax = np.max(pcd[:, 1])
-    xmin = diaobi_end_kp[0] - r
-    xmax = diaobi_end_kp[0] + r
-    zmin = diaobi_end_kp[2] - r
-    zmax = diaobi_end_kp[2] + r
+        ymax = max(max(diaobi_pts[1]), max_y_diaowu) + 5
+        diaobi_center_noise = 0
+    diaobi_center = np.mean(diaobi_pts[:, :3], axis=0) + diaobi_center_noise
+    xmin = diaobi_center[0] - r
+    xmax = diaobi_center[0] + r
+    zmin = diaobi_center[2] - r
+    zmax = diaobi_center[2] + r
     # xmin, ymin, zmin, _ = pcd.min(axis=0)
     # xmax, ymax, zmax, _ = pcd.max(axis=0)
 
@@ -449,15 +487,14 @@ def transform_occupancy(pcd,
     valid_z = np.logical_and(coordz >= 0, coordz < resolution)
     valid_mask = np.logical_and(np.logical_and(valid_x, valid_y), valid_z)
 
-    valid_coords = np.column_stack((coordx, coordy, coordz))[valid_mask]
+    # valid_coords = np.column_stack((coordx, coordy, coordz))[valid_mask]
+    valid_coords = np.column_stack((coordz, coordy, coordx))[valid_mask]
     pcd = pcd[valid_mask]
-    t2 = time()
+    if len(pcd) == 0: return voxel_grid, voxel_mask
     coord_tuples = [tuple(coord) for coord in valid_coords]
     # 使用NumPy的数组索引和切片一次性设置所有坐标
     voxel_grid[tuple(zip(*coord_tuples))] = 1
     voxel_mask[tuple(zip(*coord_tuples))] = pcd[:, 3]
-    t3 = time()
-    # print(t2 - t1, t3 - t2)
     if return_valid_coords:
         return voxel_grid, voxel_mask, coord_tuples, valid_mask
     return voxel_grid, voxel_mask
