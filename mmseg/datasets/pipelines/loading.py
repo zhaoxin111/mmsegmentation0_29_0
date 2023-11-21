@@ -311,12 +311,18 @@ def process_pcd(pcd_path,
         pcd[:, :3] = pcd[:, :3] @ R.T
         R = get_rotation_mat(axis='x', angles=[r_x])
         pcd[:, :3] = pcd[:, :3] @ R.T
-        # import shutil
-        # import os
-        # save_folder = 'work_dirs/pcd/6cls_hraspp_pcd6low_pseudoXZ_exp3/train_masks'
-        # shutil.copy(pcd_path, save_folder)
-        # name = os.path.splitext(pcd_path)[0].split('/')[-1]
-        # np.savetxt(f'{save_folder}/{name}_2.txt', pcd)
+    elif pseudo_view == 'xy':
+        if is_training:
+            r_y = np.random.uniform(-np.pi, np.pi)
+            r_x = np.random.uniform(-np.pi / 6,0)
+        else:
+            r_y = 0
+            r_x = -np.pi / 12
+        R1 = get_rotation_mat(axis='y', angles=[r_y])
+        R2 = get_rotation_mat(axis='x', angles=[r_x])
+        R  = R2@R1
+        pcd[:, :3] = pcd[:, :3] @ R.T
+
 
     num_pcd = len(pcd)
     if is_training and np.random.uniform(0, 1) >= 0.5:
@@ -382,7 +388,7 @@ def process_pcd(pcd_path,
     #     [pcd[valid_mask, :3], pred_labels.reshape(-1, 1)], 1)
 
     # save_path = os.path.join(
-    #     'work_dirs/pcd/occupancy_viewyz_mulScaleCrane/train_pcd',
+    #     'work_dirs/pcd/occupancy_viewxy_mulScaleCrane_zyx',
     #     os.path.basename(pcd_path))
     # np.savetxt(save_path, pred_pcd)
 
@@ -444,36 +450,23 @@ def transform_occupancy(pcd, resolution, ignore_label, img_padding,
     diaobi_pts = pcd[pcd[:, 3] == 2]
     diaobi_end_idx = np.argmin(diaobi_pts[:, 1])
     diaobi_end_kp = diaobi_pts[diaobi_end_idx]
-    diaowu_pts = pcd[pcd[:, 3] == 1]
-    max_y_diaowu = max(diaowu_pts[:, 1]) if len(diaowu_pts) > 0 else -1000
-
-    if is_multiCrane:
-        if is_traing:
-            r = np.random.uniform(20, 40)
-        else:
-            r = 35
-    else:
-        if is_traing:
-            r = np.random.uniform(15, 25)
-        else:
-            r = 20
 
     if is_traing:
-        ymin = diaobi_end_kp[1] - np.random.uniform(-2, 2)
-        ymax = max(max(diaobi_pts[1]), max_y_diaowu) + np.random.uniform(3, 6)
-        diaobi_center_noise = np.random.uniform(0, 5, (3, ))
+        ymin = diaobi_end_kp[1] - np.random.uniform(-3, 3)
+        ymax = max(diaobi_pts[1]) + np.random.uniform(0, 3)
+        diaobi_center_noise = np.random.uniform(-6, 6, (3, ))
+        r = np.random.uniform(15,30)
     else:
 
         ymin = diaobi_end_kp[1]
-        ymax = max(max(diaobi_pts[1]), max_y_diaowu) + 5
+        ymax = max(diaobi_pts[1])
         diaobi_center_noise = 0
+        r = 20
     diaobi_center = np.mean(diaobi_pts[:, :3], axis=0) + diaobi_center_noise
     xmin = diaobi_center[0] - r
     xmax = diaobi_center[0] + r
     zmin = diaobi_center[2] - r
     zmax = diaobi_center[2] + r
-    # xmin, ymin, zmin, _ = pcd.min(axis=0)
-    # xmax, ymax, zmax, _ = pcd.max(axis=0)
 
     # 计算坐标映射
     coordx = ((resolution - 1) * (pcd[:, 0] - xmin) /
@@ -487,8 +480,8 @@ def transform_occupancy(pcd, resolution, ignore_label, img_padding,
     valid_z = np.logical_and(coordz >= 0, coordz < resolution)
     valid_mask = np.logical_and(np.logical_and(valid_x, valid_y), valid_z)
 
-    # valid_coords = np.column_stack((coordx, coordy, coordz))[valid_mask]
-    valid_coords = np.column_stack((coordz, coordy, coordx))[valid_mask]
+    valid_coords = np.column_stack((coordx, coordy, coordz))[valid_mask]
+    # valid_coords = np.column_stack((coordz, coordy, coordx))[valid_mask] # 莫名就是效果差一点
     pcd = pcd[valid_mask]
     if len(pcd) == 0: return voxel_grid, voxel_mask
     coord_tuples = [tuple(coord) for coord in valid_coords]

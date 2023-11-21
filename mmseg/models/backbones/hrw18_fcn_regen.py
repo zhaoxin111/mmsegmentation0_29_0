@@ -3154,22 +3154,22 @@ class HR18s_FCN(BaseModule):
         # interpolate_26_f = torch.nn.functional.interpolate(
         #     decode_head_conv_seg, [224, 224], None, 'bilinear', False)
 
-        # interpolate_26_f = torch.nn.functional.interpolate(
-        #     decode_head_conv_seg, [224, 224], None, 'nearest')
-        # shape_48_f = interpolate_26_f.shape
-        # permute_0_f = torch.permute(interpolate_26_f, [0, 2, 3, 1])
-        # reshape_0_f = permute_0_f.reshape(shape_48_f[0], shape_48_f[2],
-        #                                   shape_48_f[3], 224, 6)
-        # permute_1_f = torch.permute(reshape_0_f, [0, 4, 1, 2, 3])
-        # shape_49_f = permute_1_f.shape
-        # mul_44_f = shape_49_f[2].__mul__(shape_49_f[3])
-        # reshape_1_f = permute_1_f.reshape(shape_49_f[0], shape_49_f[1],
-        #                                   mul_44_f, shape_49_f[4])
-        # fake_dequant_0 = self.fake_dequant_0(reshape_1_f)
-        # return fake_dequant_0
+        interpolate_26_f = torch.nn.functional.interpolate(
+            decode_head_conv_seg, [224, 224], None, 'nearest')
+        shape_48_f = interpolate_26_f.shape
+        permute_0_f = torch.permute(interpolate_26_f, [0, 2, 3, 1])
+        reshape_0_f = permute_0_f.reshape(shape_48_f[0], shape_48_f[2],
+                                          shape_48_f[3], 224, 6)
+        permute_1_f = torch.permute(reshape_0_f, [0, 4, 1, 2, 3])
+        shape_49_f = permute_1_f.shape
+        mul_44_f = shape_49_f[2].__mul__(shape_49_f[3])
+        reshape_1_f = permute_1_f.reshape(shape_49_f[0], shape_49_f[1],
+                                          mul_44_f, shape_49_f[4])
+        fake_dequant_0 = self.fake_dequant_0(reshape_1_f)
+        return fake_dequant_0
 
-        interpolate_26_f = self.fake_dequant_0(decode_head_conv_seg)
-        return interpolate_26_f
+        # interpolate_26_f = self.fake_dequant_0(decode_head_conv_seg)
+        # return interpolate_26_f
 
 
 if __name__ == "__main__":
