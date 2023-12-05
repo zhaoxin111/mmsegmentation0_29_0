@@ -1542,11 +1542,12 @@ class RegionProtect:
         # 编解码 code source : https://blog.csdn.net/together_cz/article/details/112233772
         reserve_array = copy.deepcopy(edges2)
         # 图像编解码，为了更好的找到导线（类似模糊操作，但是电线点连接能力更强）
-        imgEncodeJpg = cv2.imencode('.jpg', edges2)[1]
+        imgEncodeJpg = cv2.imencode('.jp2', edges2)[1]
         dataEncodeJpg = np.array(imgEncodeJpg)
         imgDecodeJpg = cv2.imdecode(dataEncodeJpg, cv2.IMREAD_COLOR)
         edges2, thresh2 = cv2.threshold(imgDecodeJpg[:, :, 0], 0, 255,
                                         cv2.THRESH_BINARY)
+        
         # 框选塔的区域，输出对应的坐标点
         x1_lst, x2_lst, y1_lst, y2_lst, x1_n_lst, x2_n_lst, y1_n_lst, y2_n_lst, min_rect_list = self.find_rectangular_in_array_merge(
             mask_solo, reserve_array, ' ')
@@ -3985,18 +3986,16 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
     output_file = laspy.LasData(header)
     height_classes = np.zeros(np.array(las_ori.z).shape)
     height_classes2 = np.zeros(np.array(las_ori.z).shape)
+    print(f'las has {len(height_classes)} pcd')
     # 选择按row还是col排序
     sort_z = np.array(las_ori.z)
     zz = np.concatenate([sort_z[1:], sort_z[-2:-1]])
     # 可以选择找上升沿或者下降沿，或者两个都找
-    now1 = datetime.datetime.now()
     ########################################################################
     # 第一部分：点云梯度
     ########################################################################
     hight_neibor_diff_layer(sort_z, height_classes, zz)
     hight_neibor_diff_layer2(sort_z, height_classes2, zz)
-    now2 = datetime.datetime.now()
-    print('gradient extract time : ', now2 - now1)
     del zz
     height_classes_sort_invert_all = np.zeros(height_classes.shape)
     xx = np.array(las_ori.x)
@@ -4046,12 +4045,6 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
         # 选择所有数据idx 点云到平面映射
         Point2plane(xx, yy, zzz, a, b, c, d, e, f, return_array,
                     height_classes_sort_invert, idx_list)
-        now3 = datetime.datetime.now()
-        print('point2plane time : ', now3 - now2)
-
-        # TODO
-        # pts = np.column_stack([xx,yy,zzz,height_classes])
-        # np.savetxt('work_dirs/diWuShiBie/test_data/input2/sampled_height_pcd.txt',pts)
         
         # 当前没有高程滤波的方案，可以将return_array最后一个维度变为单维（节省内存占用）
         edges2 = copy.deepcopy(return_array[:, :, 0])
@@ -4085,11 +4078,7 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
                 r_model_path, r_model2_path, in_file)
             mask_solo = mask_solo[:, :, np.newaxis]
             cv2.imwrite(debug_file, mask_solo)
-        # return
-        now4 = datetime.datetime.now()
-        print('segment time : ', now4 - now3)
-        # return
-
+        print('2D seg is done')
         segment_res = copy.deepcopy(mask_solo)
         segment_res = segment_res[:, :, :1]
 
@@ -4101,9 +4090,13 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
         
         region_algorithm = RegionProtect()
         '''
+        t1 = datetime.datetime.now()
         out, protect_all_out, x1_lst, x2_lst, y1_lst, y2_lst = region_algorithm.region_protect_notower(
             thresh3, mask_solo, segment_res)
+        t2 = datetime.datetime.now()
+        print('region_protect_notower ',t2-t1)
 
+        
         # out_img_path = os.path.splitext(in_file)[0] + '_out.png'
         # protect_all_out_path = os.path.splitext(
         #     in_file)[0] + '_protect_all_out.png'
@@ -4181,8 +4174,7 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
         return_array = return_array.transpose([1, 0, 2])
         segment_res = segment_res.transpose([1, 0, 2])
         
-        now5 = datetime.datetime.now()
-        print('region protect time : ', now5 - now4)
+        # print('region protect time : ', now5 - now4)
         # return
         file_label += 1
         # continue
@@ -4191,6 +4183,7 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
         # 第六部分：XOZ滤波
         ########################################################################
         '''
+        t3 = datetime.datetime.now()
         reset_powerline_all = protect_all_out[:, :, np.newaxis]
         reset_powerline_all[reset_powerline_all == 255] = 1
         reset_powerline_all = np.transpose(reset_powerline_all, (1, 0, 2))
@@ -4201,8 +4194,6 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
         # reset_powerline_all: 2D图片保护区; height_classes_sort_invert: 3D 点云保护区
         re_set_zero(xx, yy, np.array(zzz), a, b, c, d, e, f,
                     reset_powerline_all, height_classes_sort_invert, zero_idx)
-        now7 = datetime.datetime.now()
-        print('set zero time : ', now7 - now5)
 
         # 改进版本的xoz平面滤波
         # # 更新保护区域，滤除height_classes_sort_invert中地面点
@@ -4210,12 +4201,8 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
         xoz_filter_model.xoz_filter_modify_accelerate(
             reset_powerline_all, a, b, c, d, e, f, xx, yy, zzz,
             height_classes_sort_invert)
-        now6 = datetime.datetime.now()
-        print('xoz filter time : ', now6 - now5)
-        print('%s all time : ' % out_path, now6 - now1)
-
-        # debug 记录xoz滤波得出的导线
-        # pdb.set_trace()
+        t4 = datetime.datetime.now()
+        print('XOZ filter ',t4-t3)
         '''
 
         # 使用新算法获取所有点云中输电线
@@ -4223,13 +4210,9 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
         pcd = np.column_stack([xx,yy,zzz]).astype(np.int32)
         
         line_mask = seg_powerline(pcd)
-        now6 = datetime.datetime.now()
-        print('line seg time: ', now6-now5)
-        print(sum(line_mask))
-        # pdb.set_trace()
         height_classes_sort_invert = line_mask*7
-        
-
+        t5 = datetime.datetime.now()
+        # print('seg powerline ',t5-t4)
 
         ########################################################################
         # 第七部分：铁塔区域细节处理
@@ -4530,7 +4513,7 @@ def batch_inference():
     # root_dir = '/home/zhaoxin/datasets/project_aerial_images/project_guangDongDianLiYuan/test_data/input2'
     # root_dir = '/home/zhaoxin/datasets/project_aerial_images/project_guangDongDianLiYuan/part17/pylon'
 
-    tfw_list = ['/home/zhaoxin/datasets/project_aerial_images/project_guangDongDianLiYuan/test_data/img/105_01.tfw']
+    tfw_list = ['/home/zhaoxin/tmp/test_2/2.tfw']
     # tfw_list = [ii for ii in os.listdir(root_dir) if ((ii.split('.')[-1] == 'tfw') and ('Z124-6' in ii))]
     single_file = False
 
@@ -4554,10 +4537,10 @@ def batch_inference():
             else:
                 print('file exist')
     else:
-        tif_file_list = ['/home/zhaoxin/datasets/project_aerial_images/project_guangDongDianLiYuan/test_data/img/105_03.tif']
-        las_file = '/home/zhaoxin/datasets/project_aerial_images/project_guangDongDianLiYuan/test_data/las/105_03.las'
+        tif_file_list = ['/home/zhaoxin/tmp/test_2/2.tif']
+        las_file = '/home/zhaoxin/tmp/test_2/2.las'
         # dwg输出目录
-        outdir_name = 'work_dirs/diWuShiBie/test_data/new/105_03'
+        outdir_name = 'work_dirs/diWuShiBie/test_data/new/test_2'
 
         # 7分类模型onnx文件
         onnx_file = 'projects/diWuShiBie/tmp_v17_argmax2.onnx'
