@@ -22,6 +22,7 @@ from .person import Person
 from .dyhgq import Dyhgq
 from .project_aerialSeg import Aerial_BuildingRoad, Aerial_7classes
 from .pcd_crane import Crane_pcd
+from .cable import Cable
 
 __all__ = [
     'CustomDataset', 'build_dataloader', 'ConcatDataset', 'RepeatDataset',
@@ -31,5 +32,5 @@ __all__ = [
     'STAREDataset', 'DarkZurichDataset', 'NightDrivingDataset',
     'COCOStuffDataset', 'LoveDADataset', 'MultiImageMixDataset',
     'iSAIDDataset', 'ISPRSDataset', 'PotsdamDataset', 'Person', 'Dyhgq',
-    'Aerial_BuildingRoad', 'Aerial_7classes', 'Crane_pcd'
+    'Aerial_BuildingRoad', 'Aerial_7classes', 'Crane_pcd', 'Cable'
 ]

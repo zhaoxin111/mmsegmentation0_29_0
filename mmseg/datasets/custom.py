@@ -161,9 +161,11 @@ class CustomDataset(Dataset):
             with open(self.ds_txt_file, 'r') as f:
                 lines = f.readlines()
             for line in lines:
-                # import pdb
-                # pdb.set_trace()
-                img_name, seg_name = line.strip().split(' ')
+                
+                try:
+                    img_name, seg_name = line.strip().split(' ')
+                except:
+                    import pdb;pdb.set_trace()    
                 img_info = dict(filename=osp.join(self.data_root, img_name))
                 img_info['ann'] = dict(
                     seg_map=osp.join(self.data_root, seg_name))

@@ -24,26 +24,24 @@ def get_val_imgs(img_root, val_file):
 
 
 def main():
-    img_root = 'projects/diWuShiBie/data/imgs'
-    config = 'work_dirs/diWuShiBie/7classes_exp3/cfg_7classes.py'
-    checkpoint = 'work_dirs/diWuShiBie/7classes_exp3/iter_120000.pth'
-    save_root = 'work_dirs/diWuShiBie/7classes_exp3/test_imgs'
-    mask_dir = 'work_dirs/v1011_f2t/0230/mask'
+    config = 'work_dirs/cable/hrv2w18sFCN_s_TTPLA_pldu_peiwang0to2_v2/hr_v2_w18_small.py'
+    checkpoint = 'work_dirs/cable/hrv2w18sFCN_s_TTPLA_pldu_peiwang0to2_v2/latest.pth'
+    save_root = 'work_dirs/cable/hrv2w18sFCN_s_TTPLA_pldu_peiwang0to2_v2/DJI_test1'
+    # mask_dir = 'work_dirs/v1011_f2t/0230/mask'
     opacity = 0.5
     device = 'cuda:0'
-    PALETTE = [[53, 119, 181], [255, 0, 0], [0, 255, 0], [160, 32, 240],
-               [69, 0, 255], [255, 127, 36], [255, 255, 0], [255, 0, 255]]
+    PALETTE = [[127, 127, 127], [0, 0, 255]]
 
     mmcv.mkdir_or_exist(save_root)
-    mmcv.mkdir_or_exist(mask_dir)
+    # mmcv.mkdir_or_exist(mask_dir)
     # build the model from a config file and a checkpoint file
     model = init_segmentor(config, checkpoint, device=device)
 
-    # img_paths = glob(os.path.join(img_root, '*'))
-    img_paths = ['projects/diWuShiBie/data/imgs/2585.png']
+    # img_paths = glob(os.path.join('/home/zhaoxin/workspace/airiacv_predict/projects/project_peiWang/results/cable_patches/', '*'))
+    img_paths = ['projects/cableSeg/data/cable_patches/DJI_0404_0.png']
     # img_paths = get_val_imgs(
-    #     img_root,
-    #     '/data/zhaoxin_data/dataset/aerial_images/project_guangDongDianLiYuan/segmentation/7classes/patches/val.txt'
+    #     '/data/zhaoxin_data/dataset/Cable/peiWang/patch',
+    #     '/data/zhaoxin_data/dataset/Cable/peiWang/patch/val.txt'
     # )
 
     for img_path in tqdm(img_paths):

@@ -3151,8 +3151,6 @@ class HR18s_FCN(BaseModule):
         decode_head_convs_2_pointwise_conv_bn = None
         decode_head_conv_seg = self.decode_head_conv_seg(
             decode_head_convs_2_pointwise_conv_activate)
-        # interpolate_26_f = torch.nn.functional.interpolate(
-        #     decode_head_conv_seg, [224, 224], None, 'bilinear', False)
 
         interpolate_26_f = torch.nn.functional.interpolate(
             decode_head_conv_seg, [224, 224], None, 'nearest')

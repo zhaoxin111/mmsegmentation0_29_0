@@ -2,7 +2,7 @@ import laspy
 import numpy as np
 from numba import jit
 from pylab import *  # 支持中文
-from osgeo import gdal
+# from osgeo import gdal
 # from sknw import build_sknw
 from skimage.morphology import skeletonize
 
@@ -4206,7 +4206,7 @@ def test_v2_findtower2_big_merge_full_v5(las_file, in_file_list, r_model_path,
         '''
 
         # 使用新算法获取所有点云中输电线
-        from projects.diWuShiBie.scripts.process_data import seg_powerline
+        from projects.diWuShiBie.scripts.seg_powerline import seg_powerline
         pcd = np.column_stack([xx,yy,zzz]).astype(np.int32)
         
         line_mask = seg_powerline(pcd)
@@ -4586,13 +4586,16 @@ def infer_img_vis():
     onnx_file = 'projects/diWuShiBie/tmp_v17_argmax2.onnx'
     # building, road模型onnx文件
     onnx2_file = 'projects/diWuShiBie/tmp_task1_v01.onnx'
-    img_folder = '/data/zhaoxin_data/dataset/aerial_images/project_guangDongDianLiYuan/segmentation/7classes/patches'
-    save_folder = 'projects/diWuShiBie/results/seg_results/model_libin/patches_val'
+    # img_folder = '/data/zhaoxin_data/dataset/aerial_images/project_guangDongDianLiYuan/segmentation/7classes/patches'
+    save_folder = 'projects/diWuShiBie/results/seg_results/model_libin/test_patches'
+    os.makedirs(save_folder,exist_ok=True)
 
-    img_paths = get_val_imgs(
-        img_folder,
-        '/data/zhaoxin_data/dataset/aerial_images/project_guangDongDianLiYuan/segmentation/7classes/patches/val.txt'
-    )
+    # img_paths = get_val_imgs(
+    #     img_folder,
+    #     '/data/zhaoxin_data/dataset/aerial_images/project_guangDongDianLiYuan/segmentation/7classes/patches/val.txt'
+    # )
+
+    img_paths = glob('/home/zhaoxin/workspace/mmsegmentation/projects/diWuShiBie/data/imgs/test_patches/*.png')
     model = Segment2D()
     model7 = ONNXModel(onnx_file)
     model2 = ONNXModel(onnx2_file)
@@ -4638,7 +4641,7 @@ def test_xoz_filter():
     np.savetxt('/data/zhaoxin_data/debug/02_line.txt',pts)
 
 if __name__ == '__main__':
-    batch_inference()
-    # infer_img_vis()
+    # batch_inference()
+    infer_img_vis()
 
     # test_xoz_filter()

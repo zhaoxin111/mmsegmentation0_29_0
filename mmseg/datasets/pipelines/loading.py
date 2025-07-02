@@ -479,7 +479,6 @@ def transform_occupancy(pcd, resolution, ignore_label, img_padding,
     valid_y = np.logical_and(coordy >= 0, coordy < resolution)
     valid_z = np.logical_and(coordz >= 0, coordz < resolution)
     valid_mask = np.logical_and(np.logical_and(valid_x, valid_y), valid_z)
-
     valid_coords = np.column_stack((coordx, coordy, coordz))[valid_mask]
     # valid_coords = np.column_stack((coordz, coordy, coordx))[valid_mask] # 莫名就是效果差一点
     pcd = pcd[valid_mask]
@@ -488,6 +487,16 @@ def transform_occupancy(pcd, resolution, ignore_label, img_padding,
     # 使用NumPy的数组索引和切片一次性设置所有坐标
     voxel_grid[tuple(zip(*coord_tuples))] = 1
     voxel_mask[tuple(zip(*coord_tuples))] = pcd[:, 3]
+    
+    # true_indices = np.where(voxel_grid)
+    # import pdb
+    # pdb.set_trace()
+    # for i, j,k in zip(true_indices[0], true_indices[1],true_indices[2]):
+    #     if np.random.rand() < 0.8:
+    #         # print("@")
+    #         voxel_grid[i, j,k] = 0
+    #         voxel_mask[i,j,k] = ignore_label
+    
     if return_valid_coords:
         return voxel_grid, voxel_mask, coord_tuples, valid_mask
     return voxel_grid, voxel_mask
