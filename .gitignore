@@ -125,5 +125,7 @@ mmseg/.mim
 *jpg
 projects/humanseg/test_data
 projects/humanseg/results
-projects/pcd_seg
+projects/pcd_seg/dataset
+projects/pcd_seg/results
+projects/pcd_seg/test_data
 projects/diWuShiBie
