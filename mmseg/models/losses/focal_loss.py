@@ -143,6 +143,7 @@ class FocalLoss(nn.Module):
                  reduction='mean',
                  class_weight=None,
                  loss_weight=1.0,
+                 ignore_index=255,
                  loss_name='loss_focal'):
         """`Focal Loss <https://arxiv.org/abs/1708.02002>`_
         Args:
@@ -195,6 +196,7 @@ class FocalLoss(nn.Module):
         self.class_weight = class_weight
         self.loss_weight = loss_weight
         self._loss_name = loss_name
+        self.ignore_index=ignore_index
 
     def forward(self,
                 pred,
@@ -202,7 +204,7 @@ class FocalLoss(nn.Module):
                 weight=None,
                 avg_factor=None,
                 reduction_override=None,
-                ignore_index=255,
+                # ignore_index=255,
                 **kwargs):
         """Forward function.
 
@@ -228,6 +230,7 @@ class FocalLoss(nn.Module):
         Returns:
             torch.Tensor: The calculated loss
         """
+        ignore_index = self.ignore_index
         assert isinstance(ignore_index, int), \
             'ignore_index must be of type int'
         assert reduction_override in (None, 'none', 'mean', 'sum'), \

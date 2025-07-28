@@ -11,8 +11,7 @@ from mmcv import Config
 import cv2
 from ransac_plane import project_5D, get_min_z, RANSAC_Plane
 import math
-from scipy.spatial.transform import Rotation
-from projects.pcd_seg.scripts.test import get_rotation_mat
+# from scipy.spatial.transform import Rotation
 
 
 def gen_val_file():
@@ -58,7 +57,8 @@ def gen_train_val_file():
         # "/home/zhaoxin/workspace/3D/Crane_LiDAR_simulation/results/pcd/low_diaowu/lidar"
         # "/home/zhaoxin/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd7/lidar"
         # "projects/pcd_seg/dataset/multiCrane"
-        "/home/zhaoxin/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd8/lidar"
+        # "/home/zhaoxin/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd8/lidar"
+        "/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd9/lidar"
     ]
     pcd_paths = []
     for pcd_folder in pcd_folder_list:
@@ -73,18 +73,19 @@ def gen_train_val_file():
     pcd_paths = pcd_paths[results]
     print(len(pcd_paths))
 
-    train_txt = "projects/pcd_seg/dataset/4cls/4channels/pcd8_train.txt"
-    val_txt = "projects/pcd_seg/dataset/4cls/4channels/pcd8_val.txt"
+    train_txt = "projects/pcd_seg/dataset/4cls/4channels/pcd9.txt"
+    # val_txt = "projects/pcd_seg/dataset/4cls/4channels/pcd8_val.txt"
     train_f = open(train_txt, 'w')
-    val_f = open(val_txt, 'w')
+    # val_f = open(val_txt, 'w')
     np.random.shuffle(pcd_paths)
     num_val = 0
     for pcd_path in pcd_paths:
-        if num_val > len(pcd_paths) * 0.99:
-            train_f.write(f'{pcd_path}\n')
-        else:
-            val_f.write(f'{pcd_path}\n')
-            num_val += 1
+        train_f.write(f'{pcd_path}\n')
+        # if num_val > len(pcd_paths) * 0.99:
+        #     train_f.write(f'{pcd_path}\n')
+        # else:
+        #     val_f.write(f'{pcd_path}\n')
+        #     num_val += 1
 
 
 def gen_train_file():
@@ -474,7 +475,27 @@ def sample_pcd_center_data():
         save_path = os.path.join(save_folder, os.path.basename(pcd_path))
         np.savetxt(save_path,pcd_livox)
         
+def analysize_diaowu():
+    pcd_path1 = 'projects/pcd_seg/dataset/4cls/4channels/pcd6_train.txt'
+    with open(pcd_path1,'r') as f:
+        lines = f.readlines()
+    for line in lines:
+        line = line.strip()
+        pcd = np.loadtxt(line)
+        diaowu_pts = pcd[pcd[:, 3] == 1]
+        if len(diaowu_pts)==0: 
+            print(f'{line} has no diaowu')
+            continue
         
+        h = diaowu_pts[:, 1].max() - diaowu_pts[:, 1].min()
+        w = diaowu_pts[:, 0].max() - diaowu_pts[:, 0].min()
+        d = diaowu_pts[:,2].max() - diaowu_pts[:, 2].min()
+        min_size = min(h,w,d)
+        num_pts = len(diaowu_pts)
+
+        if num_pts<50 or min_size<0.5:
+            print(f'{line} has {num_pts} pts, min size: {min_size}')
+
 if __name__ == "__main__":
     gen_train_val_file()
     # browse_dataset()
@@ -490,3 +511,5 @@ if __name__ == "__main__":
 
     # livox2camera_deploy()
     # sample_pcd_center_data()
+
+    # analysize_diaowu()

@@ -9,7 +9,6 @@ from tqdm import tqdm
 import torch
 import onnxruntime as ort
 import tensorflow as tf
-from mmseg.datasets.pipelines.loading import transform_occupancy
 from glob import glob
 from mmseg.core.hook.qat_hook import _prepare_qat_model
 from mmcv.runner import load_checkpoint
@@ -901,21 +900,22 @@ if __name__ == "__main__":
     #           'r') as f:
     #     test_files = [line.strip() for line in f.readlines()]
 
-    work_dir = 'work_dirs/pcd/v1000_occupancy_viewxy_mulScaleCrane_xyz_QAT'
+    work_dir = 'work_dirs/pcd/4cls/yz'
     device = 'cuda:0'
     resolution = 224
-    infer_mode = 'mmseg_QAT'
+    infer_mode = 'mmseg'
     from_loading = True
-    pseudo_view = 'xy'
+    pseudo_view = 'yz'
     is_livox = False
     save_folder = f'{work_dir}/results/{infer_mode}/new_1bag'
 
-    if not infer_mode.endswith('QAT'):
-        config = f'{work_dir}/hrw18_fcn_occupancy.py'
-    else:
-        config = f'{work_dir}/hrw18_fcn_occupancy_qat.py'
+    config = f'{work_dir}/hrw18_fcn_voxel_ft.py'
+    # if not infer_mode.endswith('QAT'):
+    #     config = f'{work_dir}/hrw18_fcn_occupancy.py'
+    # else:
+    #     config = f'{work_dir}/hrw18_fcn_occupancy_qat.py'
     checkpoint = f'{work_dir}/latest.pth'
-    onnx_file = f'{work_dir}/model_int8.onnx'
+    onnx_file = f'{work_dir}/model_fp32.onnx'
     tflite_file = f'{work_dir}/qat_int8_woUp.tflite'
 
     
@@ -933,19 +933,17 @@ if __name__ == "__main__":
             input_shape=(1, resolution, resolution, resolution),
             export_onnx=True)
         checkpoint = load_checkpoint(model, checkpoint, map_location='cpu')
-    # export2ONNX(model, onnx_file)
+    export2ONNX(model, onnx_file)
 
-    pred_occupancy(
-        model=model,
-        infer_mode=infer_mode,
-        test_files=test_files,
-        save_folder=save_folder,
-        pseudo_view=pseudo_view,
-        is_livox=is_livox,
-        from_loading=from_loading,
-        filter_pcd_range=False)
-
-    
+    # pred_occupancy(
+    #     model=model,
+    #     infer_mode=infer_mode,
+    #     test_files=test_files,
+    #     save_folder=save_folder,
+    #     pseudo_view=pseudo_view,
+    #     is_livox=is_livox,
+    #     from_loading=from_loading,
+    #     filter_pcd_range=False)
     
     # test_extract_diaowu()
     # test_judge_vertical_line()
