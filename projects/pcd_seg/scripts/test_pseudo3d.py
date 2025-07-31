@@ -62,6 +62,50 @@ class Pseudo3DConvBlock(nn.Module):
         
         return x_xz
 
+class PointwiseConv(nn.Module):
+    """
+    模拟1x1x1的3D卷积。这对于Bottleneck结构至关重要。
+    它就是一个在Reshaped张量上操作的2D 1x1卷积。
+    """
+    def __init__(self, in_channels, out_channels):
+        super().__init__()
+        self.conv = nn.Conv2d(in_channels, out_channels, kernel_size=1)
+
+    def forward(self, x):
+        # x shape: [B, C, D, H, W]
+        b, c, d, h, w = x.shape
+        x_reshaped = x.permute(0, 2, 1, 3, 4).reshape(b * d, c, h, w)
+        x_reshaped = self.conv(x_reshaped)
+        x_out = x_reshaped.view(b, d, -1, h, w).permute(0, 2, 1, 3, 4)
+        return x_out
+
+class P3DResNetBasicBlock(nn.Module):
+    def __init__(self, in_channels, out_channels, stride_3d=(1,1,1)):
+        super().__init__()
+        # stride_3d = (stride_d, stride_h, stride_w)
+        # 注意：我们的下采样在Block外部的Pooling层完成，所以这里的stride通常是1
+        # 但我们保留stride参数以备将来扩展，并用于shortcut的维度匹配
+        
+        self.conv1 = Pseudo3DConvBlock(in_channels, out_channels, kernel_size=3)
+        self.relu = nn.ReLU(inplace=True)
+        self.conv2 = Pseudo3DConvBlock(out_channels, out_channels, kernel_size=3)
+
+        self.shortcut = nn.Sequential()
+        if stride_3d != (1, 1, 1) or in_channels != out_channels:
+            # 使用1x1x1卷积(PointwiseConv)来匹配维度和步长
+            # pooling层会处理stride, shortcut这里仅匹配通道数
+            self.shortcut = PointwiseConv(in_channels, out_channels)
+
+    def forward(self, x):
+        identity = self.shortcut(x)
+        
+        out = self.conv1(x)
+        out = self.conv2(out)
+        
+        out += identity
+        out = self.relu(out)
+        
+        return out
 
 class Down(nn.Module):
     """
@@ -176,7 +220,7 @@ class P3DUnet(nn.Module):
         self.n_classes = n_classes
 
         # Encoder
-        self.inc = Pseudo3DConvBlock(in_channels, base_c)
+        self.inc = Pseudo3DConvBlock(in_channels, base_c, kernel_size=7)
         self.down1 = Down(base_c, base_c * 2)
         self.down2 = Down(base_c * 2, base_c * 4)
         self.down3 = Down(base_c * 4, base_c * 8)

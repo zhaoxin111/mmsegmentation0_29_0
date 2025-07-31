@@ -52,7 +52,8 @@ if __name__=='__main__':
     ONNX_MODEL = 'projects/pcd_seg/results/p3dunet.onnx'
     RKNN_MODEL = 'projects/pcd_seg/results/p3dunet.rknn'
     DATASET = 'projects/pcd_seg/results/calibration.txt'
-    input_shape = [1,1,64,64,64]
+    voxel_size = 112
+    input_shape = [1,1,voxel_size, voxel_size, voxel_size]
     generate_random_calibration_files(DATASET,'/workspace/mmsegmentation/projects/pcd_seg/results/npy',input_shape)
     onnx2rknn(ONNX_MODEL,RKNN_MODEL,DATASET,input_shape)
     

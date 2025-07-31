@@ -155,20 +155,14 @@ class LoadPCD(object):
                                 results['img_info']['filename'])
         else:
             filename = results['img_info']['filename']
-        img, mask = pcd_utils.process_pcd_yz_view(
+        img, mask = pcd_utils.process_pcd_v2(
             is_training=self.is_training,
             pcd_path=filename,
             img_padding=self.img_padding,
-            fill_value=self.fill_value,
             pseudo_view=self.pseudo_view,
             resolution=self.resolution,
             label_map_dict=self.label_map_dict,
-            ignore_label=self.ignore_label,
-            in_channels=self.in_channels,
-            del_pcd_labels=self.del_pcd_labels,
-            del_pcd_ratio=self.del_pcd_ratio,
-            is_rotation=self.is_rotation,
-            rotation_axis=self.rotation_axis)
+            ignore_label=self.ignore_label)
 
         num_channels = img.shape[2]
         results['img_norm_cfg'] = dict(

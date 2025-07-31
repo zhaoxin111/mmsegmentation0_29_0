@@ -462,41 +462,70 @@ def calculate_voxel_coords_bounds(r, lidar_R_RDF2target, pcd):
     new_zmax = (lidar_R_RDF2target @ [center[0], ymax, zmax])[2]
     return xmin, xmax, new_ymin, new_ymax, new_zmin, new_zmax
 
-def process_pcd_yz_view(pcd_path,
+def random_modify_voxels(voxel_matrix: np.ndarray, 
+                         voxel_mask: np.ndarray, 
+                         ratio_1_to_0: float, 
+                         ratio_0_to_1: float,
+                         ignore_label: int):
+    """
+    随机修改 voxel 矩阵和其对应的 mask。
+
+    1. 将一部分值为 1 的点设置为 0，并在 mask 中标记为 ignore_label。
+    2. 将一部分值为 0 的点设置为 1，并在 mask 中标记为 0。
+
+    Args:
+        voxel_matrix (np.ndarray): 输入的 voxel 矩阵，值应为 0 或 1。
+        voxel_mask (np.ndarray): 对应的 voxel mask。
+        ratio_1_to_0 (float): 从值为 1 的点中，随机抽取多大比例（0.0 到 1.0）进行修改。
+        ratio_0_to_1 (float): 从值为 0 的点中，随机抽取多大比例（0.0 到 1.0）进行修改。
+
+    Returns:
+        tuple[np.ndarray, np.ndarray]: 修改后的 voxel 矩阵和 voxel mask。
+    """
+
+    if voxel_matrix.shape != voxel_mask.shape:
+        raise ValueError("voxel_matrix 和 voxel_mask 的形状必须一致。")
+
+    indices_of_ones = np.where(voxel_matrix == 1)
+    num_ones = len(indices_of_ones[0])
+
+    if num_ones > 0 and ratio_1_to_0 > 0:
+        num_to_change = int(num_ones * ratio_1_to_0)
+        indices_to_select = np.random.choice(num_ones, size=num_to_change, replace=False)
+
+        coords_to_change_1_to_0 = (indices_of_ones[0][indices_to_select],
+                                   indices_of_ones[1][indices_to_select],
+                                   indices_of_ones[2][indices_to_select])
+        voxel_matrix[coords_to_change_1_to_0] = 0
+        voxel_mask[coords_to_change_1_to_0] = ignore_label
+
+    # 找到所有值为 0 的点的坐标
+    indices_of_zeros = np.where(voxel_matrix == 0)
+    num_zeros = len(indices_of_zeros[0])
+
+    if num_zeros > 0 and ratio_0_to_1 > 0:
+        num_to_change = int(num_zeros * ratio_0_to_1)
+        indices_to_select = np.random.choice(num_zeros, size=num_to_change, replace=False)
+
+        coords_to_change_0_to_1 = (indices_of_zeros[0][indices_to_select],
+                                   indices_of_zeros[1][indices_to_select],
+                                   indices_of_zeros[2][indices_to_select])
+                                   
+        voxel_matrix[coords_to_change_0_to_1] = 1
+        voxel_mask[coords_to_change_0_to_1] = 0
+    return voxel_matrix, voxel_mask
+
+def process_pcd_v2(pcd_path,
                 is_training,
                 pseudo_view,
                 img_padding=0,
-                fill_value=-1,
                 resolution=224,
                 label_map_dict=None,
-                ignore_label=4,
-                in_channels=4,
-                del_pcd_labels=[],
-                del_pcd_ratio=1.0,
-                is_rotation=False,
-                rotation_axis=None):
+                ignore_label=4):
     """针对接近俯视视角点云体素化
-
-    Args:
-        pcd_path (_type_): _description_
-        is_training (bool): _description_
-        pseudo_view (_type_): _description_
-        img_padding (int, optional): _description_. Defaults to 0.
-        fill_value (int, optional): _description_. Defaults to -1.
-        resolution (int, optional): _description_. Defaults to 224.
-        label_map_dict (_type_, optional): _description_. Defaults to None.
-        ignore_label (int, optional): _description_. Defaults to 4.
-        in_channels (int, optional): _description_. Defaults to 4.
-        del_pcd_labels (list, optional): _description_. Defaults to [].
-        del_pcd_ratio (float, optional): _description_. Defaults to 1.0.
-        is_rotation (bool, optional): _description_. Defaults to False.
-        rotation_axis (_type_, optional): _description_. Defaults to None.
-
-    Returns:
-        _type_: _description_
     """
     DEBUG = False
-    assert pseudo_view == 'yz'
+    assert pseudo_view in ['yz', 'xz', 'xy'] # yz表示斜视，xz表示俯视, xy表示正视
     pcd = np.loadtxt(pcd_path)
     json_path = pcd_path.replace('/lidar','/json').replace('.txt','.json')
     with open(json_path, 'r') as f:
@@ -504,26 +533,29 @@ def process_pcd_yz_view(pcd_path,
     lidar2scene_R = np.array(json_data['lidar_R'], dtype=np.float32)
     lidar2scene_t = np.array(json_data['lidar_pos'], dtype=np.float32)
 
-    # del some pcd
-    if len(del_pcd_labels) > 0 and del_pcd_ratio > 0:
-        for label in del_pcd_labels:
-            rows_to_delete = np.where(pcd[:, 3] == label)
-            num_del = len(rows_to_delete[0])
-            indices = np.random.choice(
-                rows_to_delete[0], int(num_del * del_pcd_ratio), replace=False)
-            pcd = np.delete(pcd, (indices, ), axis=0)
-    
     if is_training:
-            # r_y = np.random.uniform(-np.pi // 10, np.pi // 10) TODO
+        if pseudo_view == 'yz':
             r_y = 0
             r_x = np.random.uniform(-60/180*np.pi,
                                     -40/180*np.pi)
+        elif pseudo_view == 'xz':
+            r_x = -np.pi / 2 
+            r_y = 0
     else:
-        r_y = 0
-        r_x = -45/180*np.pi
-    R1 = get_rotation_mat(axis='y', angles=[r_y])
-    R2 = get_rotation_mat(axis='x', angles=[r_x])
-    R = R1@R2
+        if pseudo_view == 'yz':
+            r_y = 0
+            r_x = -45/180*np.pi
+        elif pseudo_view == 'xz':
+            r_x = -np.pi / 2 
+            r_y = 0
+    if pseudo_view == 'yz':
+        R1 = get_rotation_mat(axis='y', angles=[r_y])
+        R2 = get_rotation_mat(axis='x', angles=[r_x])
+        R = R1@R2
+    elif pseudo_view == 'xz':
+        R = get_rotation_mat(axis='x', angles=[r_x]) @ get_rotation_mat(axis='y', angles=[r_y])
+    elif pseudo_view == 'xy':
+        R = np.eye(3)
 
     num_pcd = len(pcd)
     if is_training and np.random.uniform(0, 1) >= 0.5:
@@ -576,6 +608,9 @@ def process_pcd_yz_view(pcd_path,
     voxel_grid, voxel_mask, coord_tuples, valid_mask = pcd2voxel(pcd_path, pcd, lidar2scene_R, lidar2scene_t, resolution, ignore_label, img_padding, R, r, debug=True)
     # voxel_grid, voxel_mask = pcd2voxel(pcd_path, pcd, lidar2scene_R, lidar2scene_t, resolution, ignore_label, img_padding, R, r, debug=False)
 
+    # [W,H,D]->[D,H,W]
+    voxel_grid = np.transpose(voxel_grid, (2,1,0))
+    voxel_mask = np.transpose(voxel_mask, (2,1,0))
     # debug
     # grid->pcd
     '''
@@ -587,20 +622,22 @@ def process_pcd_yz_view(pcd_path,
     save_path = os.path.join(
         './tmp',
         os.path.basename(pcd_path)+'_voxel.txt')
-    np.savetxt(save_path, pred_pcd)
-    '''
+    # np.savetxt(save_path, pred_pcd)
 
+    coord_tuples_np = np.asarray(coord_tuples)
+    np.savetxt(save_path, coord_tuples_np)
+    '''
     return voxel_grid, voxel_mask
 
 def pcd2voxel(pcd_path, pcd, lidar2scene_R, lidar2scene_t, resolution, ignore_label, img_padding, lidar_R_RDF2target, r, debug):
     pcd_ori = pcd.copy()
-    # np.savetxt('pcd_ground.txt', pcd)
+    
     # 在RDF坐标系下计算目标雷达视角下xyz边界
     xmin, xmax, ymin, ymax, zmin, zmax = calculate_voxel_coords_bounds(r, lidar_R_RDF2target, pcd)
 
     # RDF to target
     pcd[:,:3] = pcd[:,:3]@lidar_R_RDF2target.T
-
+    # np.savetxt('pcd_ground.txt', pcd)
     # 体素化
     voxel_grid = np.full((resolution, resolution, resolution), img_padding,
                          np.float32)
@@ -886,3 +923,10 @@ def rangview2pcd(pcd, pred_mask, IMG_H=512, IMG_W=512, FOV_H_DEG = 70.4, FOV_V_D
     labels[mask] = pred_mask[v_filtered, u_filtered]
     pcd = np.concatenate([pcd, labels[:, None]], 1)
     return pcd
+
+def vis_voxel(voxel, res_file):
+    """体素化结果保存为点云, 默认voxel值为0/1
+    """
+    indices = np.where(voxel == 1)
+    coords = np.stack(indices,1)
+    np.savetxt(res_file, coords)

@@ -84,11 +84,15 @@ def test_model():
     _segmentor_forward_train_test(segmentor)
 
 def test_process_pcd_yz_view():
-    # pcd_path = '/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd_box/lidar/scene0_lidar3.txt'
-    pcd_path = '/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd_box2/lidar/scene148_lidar5.txt'
-    from mmseg.utils.pcd_utils import process_pcd_yz_view
-    img, mask = process_pcd_yz_view(pcd_path, True, 'yz', label_map_dict = {3:0, 4:3, 5:0}, ignore_label=4)
-    print(img.shape, mask.shape)
+    # pcd_paths = ['/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd_box2/lidar/scene371_lidar4.txt']
+
+    with open('projects/pcd_seg/dataset/4cls/4channels/pcd_box_train.txt','r') as f:
+        pcd_paths = f.readlines()
+    from mmseg.utils.pcd_utils import process_pcd_v2
+    for pcd_path in pcd_paths[:10]:
+        pcd_path = pcd_path.strip()
+        img, mask = process_pcd_v2(pcd_path, True, 'xz', label_map_dict = {3:0, 4:3, 5:0}, ignore_label=4, resolution=96)
+        print(img.shape, mask.shape)
 
 if __name__ == "__main__":
     # test_model()

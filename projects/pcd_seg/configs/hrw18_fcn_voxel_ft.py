@@ -106,13 +106,11 @@ train_pipeline = [
         del_pcd_labels=del_pcd_labels,
         rotation_axis=rotation_axis),
     dict(type='RandomFlip', prob=0.),
-    # dict(type='Pad', size=crop_size, pad_val=-1, seg_pad_val=ignore_index),
     dict(type='Normalize', **img_norm_cfg),
-    dict(type='DefaultFormatBundle'),
+    dict(type='FormatBundlePCD'),
     dict(type='Collect', keys=['img', 'gt_semantic_seg']),
 ]
 test_pipeline = [
-    # dict(type='LoadNPY', img_padding=img_padding),
     dict(
         type='LoadPCD',
         img_padding=img_padding,
@@ -128,13 +126,11 @@ test_pipeline = [
     dict(
         type='MultiScaleFlipAug',
         img_scale=(crop_size[1], crop_size[0]),
-        # img_ratios=[0.5, 0.75, 1.0, 1.25, 1.5, 1.75],
         flip=False,
         transforms=[
-            # dict(type='Resize', keep_ratio=keep_ratio),
             dict(type='RandomFlip'),
             dict(type='Normalize', **img_norm_cfg),
-            dict(type='ImageToTensor', keys=['img']),
+            # dict(type='ImageToTensor', keys=['img']),
             dict(type='Collect', keys=['img']),
         ])
 ]
@@ -159,7 +155,18 @@ ds_train_pcd9 = dict(
     pipeline=train_pipeline,
     ignore_index=ignore_index,
     classes=classes,
-    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd_box_train.txt")
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd9.txt")
+
+ds_train_pcd10 = dict(
+    type=dataset_type,
+    data_root='',
+    reduce_zero_label=reduce_zero_label,
+    img_dir=None,
+    ann_dir=None,
+    pipeline=train_pipeline,
+    ignore_index=ignore_index,
+    classes=classes,
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd10.txt")
 
 ds_val = dict(
     type=dataset_type,
@@ -170,12 +177,12 @@ ds_val = dict(
     pipeline=test_pipeline,
     ignore_index=ignore_index,
     classes=classes,
-    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd_box_train.txt")
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd10.txt")
 
 data = dict(
     samples_per_gpu=4,
     workers_per_gpu=4,
-    train=[ds_train_pcd_box, ds_train_pcd9],
+    train=[ds_train_pcd_box, ds_train_pcd9, ds_train_pcd10],
     val=ds_val,
     test=ds_val
     )
@@ -205,14 +212,14 @@ custom_hooks = [
         momentum=0.0001,
         priority=49)
 ]
-load_from = 'work_dirs/pcd/occupancy_viewxy_mulScaleCrane_xyz/latest.pth'
+load_from = 'work_dirs/pcd/4cls/yz/iter_10000.pth'
 # load_from = None
 
 runner = dict(type='IterBasedRunner', max_iters=10000)
 checkpoint_config = dict(by_epoch=False, interval=1000, max_keep_ckpts=1)
-evaluation = dict(interval=2000, metric='mIoU', pre_eval=True, rescale=False)
+evaluation = dict(interval=1000, metric='mIoU', pre_eval=True, rescale=False)
 
-work_dir = 'work_dirs/pcd/4cls/yz'
+work_dir = 'work_dirs/pcd/4cls/yz_WHD'
 # 2025.7.25 
 # 使用全新渲染的数据，完全对齐测试的预处理方式处理voxel
 # 在倾斜视角预测

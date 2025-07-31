@@ -596,14 +596,12 @@ def test_rotation():
     np.savetxt('xy_right.txt', pcd)
 
 
-def export2ONNX(model, output_file):
-
+def export2ONNX(model, input_data, output_file):
     model.forward = model.forward_dummy
-    img = torch.randn((1, 224, 224, 224), device='cuda:0', dtype=torch.float32)
     with torch.no_grad():
         torch.onnx.export(
             model,
-            img,
+            input_data,
             output_file,
             input_names=['input'],
             output_names=['output'],
@@ -900,16 +898,16 @@ if __name__ == "__main__":
     #           'r') as f:
     #     test_files = [line.strip() for line in f.readlines()]
 
-    work_dir = 'work_dirs/pcd/4cls/yz'
+    work_dir = 'work_dirs/pcd/4cls/voxel_xz'
     device = 'cuda:0'
-    resolution = 224
+    resolution = 80
     infer_mode = 'mmseg'
     from_loading = True
-    pseudo_view = 'yz'
+    pseudo_view = 'xz'
     is_livox = False
     save_folder = f'{work_dir}/results/{infer_mode}/new_1bag'
 
-    config = f'{work_dir}/hrw18_fcn_voxel_ft.py'
+    config = f'{work_dir}/voxel_pseudo3d.py'
     # if not infer_mode.endswith('QAT'):
     #     config = f'{work_dir}/hrw18_fcn_occupancy.py'
     # else:
@@ -933,7 +931,8 @@ if __name__ == "__main__":
             input_shape=(1, resolution, resolution, resolution),
             export_onnx=True)
         checkpoint = load_checkpoint(model, checkpoint, map_location='cpu')
-    export2ONNX(model, onnx_file)
+    input_data = torch.randn((1, 1, resolution, resolution, resolution), device='cuda:0', dtype=torch.float32)
+    export2ONNX(model, input_data, onnx_file)
 
     # pred_occupancy(
     #     model=model,
