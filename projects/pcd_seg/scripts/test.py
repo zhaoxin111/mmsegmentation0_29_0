@@ -898,16 +898,16 @@ if __name__ == "__main__":
     #           'r') as f:
     #     test_files = [line.strip() for line in f.readlines()]
 
-    work_dir = 'work_dirs/pcd/4cls/voxel_xz'
+    work_dir = 'work_dirs/pcd/4cls/xz_DHW'
     device = 'cuda:0'
-    resolution = 80
+    resolution = 224
     infer_mode = 'mmseg'
     from_loading = True
     pseudo_view = 'xz'
     is_livox = False
     save_folder = f'{work_dir}/results/{infer_mode}/new_1bag'
 
-    config = f'{work_dir}/voxel_pseudo3d.py'
+    config = f'{work_dir}/hrw18_fcn_2D.py'
     # if not infer_mode.endswith('QAT'):
     #     config = f'{work_dir}/hrw18_fcn_occupancy.py'
     # else:
@@ -931,7 +931,7 @@ if __name__ == "__main__":
             input_shape=(1, resolution, resolution, resolution),
             export_onnx=True)
         checkpoint = load_checkpoint(model, checkpoint, map_location='cpu')
-    input_data = torch.randn((1, 1, resolution, resolution, resolution), device='cuda:0', dtype=torch.float32)
+    input_data = torch.randn((1, resolution, resolution, resolution), device='cuda:0', dtype=torch.float32)
     export2ONNX(model, input_data, onnx_file)
 
     # pred_occupancy(

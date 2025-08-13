@@ -49,8 +49,8 @@ class Crane_pcd(CustomDataset):
         results = dict(img_info=ann_info, seg_fields=[])
 
         results = self.loader(results)
-        h = results['gt_semantic_seg'].shape[-1]
-        return results['gt_semantic_seg'].reshape(-1, h)
+        D = results['gt_semantic_seg'].shape[0]
+        return results['gt_semantic_seg'].reshape(D, -1)
 
     def pre_eval(self, preds, indices):
         """Collect eval result from each iteration.

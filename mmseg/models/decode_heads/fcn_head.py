@@ -158,14 +158,14 @@ class FCNHead_occupancy(FCNHead):
             mode=self.resize_mode,
             align_corners=self.align_corners)
 
-        batch, _, h, w = seg_logit.shape
-        seg_logit = torch.permute(seg_logit, (0, 2, 3, 1))
-        seg_logit = seg_logit.reshape(batch, h, w, self.resolution,
+        batch, _, h, w = seg_logit.shape # batch,cls*D,H,W
+        seg_logit = torch.permute(seg_logit, (0, 2, 3, 1)) # batch,H,W,cls*D
+        seg_logit = seg_logit.reshape(batch, h, w, self.resolution, # batch,H,W,D,cls
                                       self.num_classes)
-        seg_logit = torch.permute(seg_logit, (0, 4, 1, 2, 3))  # batch,cls,xy,z
+        seg_logit = torch.permute(seg_logit, (0, 4, 1, 2, 3))  # batch,cls,H,W,D
 
         batch, num_classes, l, w, h = seg_logit.shape
-        seg_logit = seg_logit.reshape(batch, num_classes, l * w, h)
+        seg_logit = seg_logit.reshape(batch, num_classes, l * w, h) # batch,cls,H*W,D
         return seg_logit
 
     @force_fp32(apply_to=('seg_logit', ))
@@ -179,8 +179,8 @@ class FCNHead_occupancy(FCNHead):
         else:
             seg_weight = None
 
-        seg_label = seg_label.squeeze(1)
-        seg_label = seg_label.reshape(batch, -1, self.resolution)
+        seg_label = seg_label.squeeze(1) # batch,D,H,W
+        seg_label = seg_label.reshape(batch, -1, self.resolution) # batch,D*H,W
 
         if not isinstance(self.loss_decode, nn.ModuleList):
             losses_decode = [self.loss_decode]
@@ -204,10 +204,81 @@ class FCNHead_occupancy(FCNHead):
             seg_logit, seg_label, ignore_index=self.ignore_index)
         return loss
 
+@HEADS.register_module()
+class FCNHead_occupancy_v2(FCNHead_occupancy):
+
+    def __init__(self,
+                 num_convs=2,
+                 kernel_size=3,
+                 concat_input=True,
+                 dilation=1,
+                 use_DW=False,
+                 channels=64,
+                 resolution=224,
+                 **kwargs):
+        super().__init__(
+            num_convs,
+            kernel_size,
+            concat_input,
+            dilation,
+            use_DW,
+            channels=channels,
+            **kwargs)
+        self.resolution = resolution
+
+    def forward(self, inputs):
+        """Forward function."""
+
+        output = self._forward_feature(inputs)
+
+        seg_logit = self.cls_seg(output)
+        seg_logit = resize(
+            input=seg_logit,
+            size=[self.resolution, self.resolution],
+            mode=self.resize_mode,
+            align_corners=self.align_corners) # batch,cls*D,H,W
+        seg_logit = seg_logit.reshape(seg_logit.shape[0], self.num_classes, self.resolution, -1) # batch,cls,D,H*W
+
+        return seg_logit
+
+    @force_fp32(apply_to=('seg_logit', ))
+    def losses(self, seg_logit, seg_label):
+        """Compute segmentation loss."""
+        loss = dict()
+
+        batch = seg_logit.shape[0]
+        if self.sampler is not None:
+            seg_weight = self.sampler.sample(seg_logit, seg_label)
+        else:
+            seg_weight = None
+
+        seg_label = seg_label.squeeze(1) # batch,D,H,W
+        seg_label = seg_label.reshape(batch, self.resolution, -1) # batch,D,H*W
+
+        if not isinstance(self.loss_decode, nn.ModuleList):
+            losses_decode = [self.loss_decode]
+        else:
+            losses_decode = self.loss_decode
+        for loss_decode in losses_decode:
+            if loss_decode.loss_name not in loss:
+                loss[loss_decode.loss_name] = loss_decode(
+                    seg_logit,
+                    seg_label,
+                    weight=seg_weight,
+                    ignore_index=self.ignore_index)
+            else:
+                loss[loss_decode.loss_name] += loss_decode(
+                    seg_logit,
+                    seg_label,
+                    weight=seg_weight,
+                    ignore_index=self.ignore_index)
+
+        loss['acc_seg'] = accuracy(
+            seg_logit, seg_label, ignore_index=self.ignore_index)
+        return loss
 
 @HEADS.register_module()
 class FCNHead_occupancy_QAT(BaseModule):
-
     def __init__(
         self,
         resolution,
@@ -307,3 +378,55 @@ class FCNHead_occupancy_QAT(BaseModule):
             Tensor: Output segmentation map.
         """
         return self.forward(inputs)
+
+@HEADS.register_module()
+class FCNHead_occupancy_v2_QAT(FCNHead_occupancy_QAT):
+    def __init__(
+        self,
+        resolution,
+        num_classes,
+        ignore_index,
+        align_corners=False,
+        out_channels=-1,
+        loss_decode=dict(
+            type='CrossEntropyLoss', use_sigmoid=False, loss_weight=1.0),
+    ):
+        super().__init__(
+            resolution,
+            num_classes,
+            ignore_index,
+            align_corners,
+            out_channels,
+            loss_decode,
+        )
+    def losses(self, seg_logit, seg_label):
+        """Compute segmentation loss."""
+        loss = dict()
+
+        batch = seg_logit.shape[0]
+        seg_weight = None
+
+        seg_label = seg_label.squeeze(1) # batch,D,H,W
+        seg_label = seg_label.reshape(batch, self.resolution, -1) # batch,D,H*W
+
+        if not isinstance(self.loss_decode, nn.ModuleList):
+            losses_decode = [self.loss_decode]
+        else:
+            losses_decode = self.loss_decode
+        for loss_decode in losses_decode:
+            if loss_decode.loss_name not in loss:
+                loss[loss_decode.loss_name] = loss_decode(
+                    seg_logit,
+                    seg_label,
+                    weight=seg_weight,
+                    ignore_index=self.ignore_index)
+            else:
+                loss[loss_decode.loss_name] += loss_decode(
+                    seg_logit,
+                    seg_label,
+                    weight=seg_weight,
+                    ignore_index=self.ignore_index)
+
+        loss['acc_seg'] = accuracy(
+            seg_logit, seg_label, ignore_index=self.ignore_index)
+        return loss

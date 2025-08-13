@@ -17,10 +17,10 @@ from tqdm import tqdm
 
 def regen_model():
     device = 'cpu'
-    config = 'work_dirs/pcd/occupancy_viewxy_mulScaleCrane_xyz/hrw18_fcn_occupancy.py'
-    checkpoint = 'work_dirs/pcd/occupancy_viewxy_mulScaleCrane_xyz/latest.pth'
+    config = 'work_dirs/pcd/4cls/yz_ft_v3/hrw18_fcn_2D.py'
+    checkpoint = 'work_dirs/pcd/4cls/yz_ft_v3/iter_4000.pth'
     input_shape = (2, 224, 224, 224)
-    work_dir = 'work_dirs/pcd/occupancy_viewxy_mulScaleCrane_xyz/regen_hrw18s_occupancy'
+    work_dir = 'work_dirs/pcd/4cls/yz_ft_v3/regen_hrw18s_occupancy'
 
     model = init_segmentor(config, checkpoint, device=device)
     model.forward = model.forward_dummy
@@ -115,10 +115,10 @@ def ptq():
 
 
 def convert_QAT_model():
-    config = 'work_dirs/pcd/occupancy_viewxy_mulScaleCrane_xyz_QAT/hrw18_fcn_occupancy_qat.py'
-    checkpoint = 'work_dirs/pcd/occupancy_viewxy_mulScaleCrane_xyz_QAT/iter_30000.pth'
+    config = 'work_dirs/pcd/4cls/yz_ft_v3_qat/hrw18_fcn_2D_qat.py'
+    checkpoint = 'work_dirs/pcd/4cls/yz_ft_v3_qat/iter_5000.pth'
     input_shape = (1, 224, 224, 224)
-    tflite_path = 'work_dirs/pcd/occupancy_viewxy_mulScaleCrane_xyz_QAT/qat_int8_woUp.tflite'
+    tflite_path = 'work_dirs/pcd/4cls/yz_ft_v3_qat/qat_int8.tflite'
 
     model = init_segmentor(config, None, device='cuda')
     quantizer = _prepare_qat_model(

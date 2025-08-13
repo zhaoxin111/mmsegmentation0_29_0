@@ -201,6 +201,7 @@ class LoadRangeView(object):
                                 results['img_info']['filename'])
         else:
             filename = results['img_info']['filename']
+        '''
         # 点云位于opencv坐标系
         data = np.loadtxt(filename)
         data = data[data[:, 2] > 2.0]
@@ -253,6 +254,8 @@ class LoadRangeView(object):
             for key in self.label_map_dict.keys():
                 labels[labels == key] = self.label_map_dict[key]
         img, mask = pcd_utils.pcd2img_corrected(pcd, labels, self.resolution, self.resolution, ignore_label=self.ignore_label)
+        '''
+        img, mask = pcd_utils.process_pcd2ROI_ramgeview(filename, self.is_training, self.resolution, self.resolution, self.label_map_dict, self.ignore_label)
         results['img'] = img
         results['img_shape'] = img.shape
         results['ori_shape'] = img.shape

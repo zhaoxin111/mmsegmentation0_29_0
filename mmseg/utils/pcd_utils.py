@@ -1,6 +1,7 @@
 import numpy as np
 import os
 import json
+import itertools
 
 def create_look_at_matrix(position, target, world_up=[0,1,0]):
     """
@@ -536,17 +537,18 @@ def process_pcd_v2(pcd_path,
     if is_training:
         if pseudo_view == 'yz':
             r_y = 0
-            r_x = np.random.uniform(-60/180*np.pi,
-                                    -40/180*np.pi)
+            r_x = np.random.uniform(-45/180*np.pi,
+                                    0/180*np.pi)
         elif pseudo_view == 'xz':
-            r_x = -np.pi / 2 
+            r_x = np.random.uniform(-90/180*np.pi,
+                                    -45/180*np.pi)
             r_y = 0
     else:
         if pseudo_view == 'yz':
             r_y = 0
-            r_x = -45/180*np.pi
+            r_x = -10/180*np.pi
         elif pseudo_view == 'xz':
-            r_x = -np.pi / 2 
+            r_x = -80/180*np.pi
             r_y = 0
     if pseudo_view == 'yz':
         R1 = get_rotation_mat(axis='y', angles=[r_y])
@@ -556,6 +558,7 @@ def process_pcd_v2(pcd_path,
         R = get_rotation_mat(axis='x', angles=[r_x]) @ get_rotation_mat(axis='y', angles=[r_y])
     elif pseudo_view == 'xy':
         R = np.eye(3)
+
 
     num_pcd = len(pcd)
     if is_training and np.random.uniform(0, 1) >= 0.5:
@@ -568,6 +571,7 @@ def process_pcd_v2(pcd_path,
         pcd_indices = np.arange(num_pcd)
         np.random.shuffle(pcd_indices)
         pcd = pcd[pcd_indices[:int(num_pcd * 0.7)]]
+
     
     if label_map_dict is not None:
         labels = pcd[:, 3]
@@ -607,30 +611,29 @@ def process_pcd_v2(pcd_path,
         r = r * np.random.uniform(0.6, 1.5)
     voxel_grid, voxel_mask, coord_tuples, valid_mask = pcd2voxel(pcd_path, pcd, lidar2scene_R, lidar2scene_t, resolution, ignore_label, img_padding, R, r, debug=True)
     # voxel_grid, voxel_mask = pcd2voxel(pcd_path, pcd, lidar2scene_R, lidar2scene_t, resolution, ignore_label, img_padding, R, r, debug=False)
+    # if is_training and np.random.uniform(0, 1) >= 0.5:
+    #     voxel_grid, voxel_mask = random_modify_voxels(voxel_matrix=voxel_grid, voxel_mask=voxel_mask, ratio_1_to_0=0.05, ratio_0_to_1=1e-5, ignore_label=ignore_label)
 
     # [W,H,D]->[D,H,W]
-    voxel_grid = np.transpose(voxel_grid, (2,1,0))
-    voxel_mask = np.transpose(voxel_mask, (2,1,0))
+    voxel_grid = voxel_grid.transpose((2,1,0))
+    voxel_mask = voxel_mask.transpose((2,1,0))
     # debug
     # grid->pcd
     '''
-    i, j, k = tuple(zip(*coord_tuples))
-    pred_labels = voxel_mask[i, j, k]
-    pred_pcd = np.concatenate(
-        [pcd[valid_mask, :3], pred_labels.reshape(-1, 1)], 1)
-
     save_path = os.path.join(
         './tmp',
         os.path.basename(pcd_path)+'_voxel.txt')
-    # np.savetxt(save_path, pred_pcd)
 
-    coord_tuples_np = np.asarray(coord_tuples)
-    np.savetxt(save_path, coord_tuples_np)
+    indices = np.where(voxel_mask<4)
+    coords = np.stack(indices,1)
+    labels = voxel_mask[indices]
+    mask_gt = np.concatenate([coords, labels.reshape(-1,1)],1)
+    np.savetxt(save_path, mask_gt)
     '''
     return voxel_grid, voxel_mask
 
 def pcd2voxel(pcd_path, pcd, lidar2scene_R, lidar2scene_t, resolution, ignore_label, img_padding, lidar_R_RDF2target, r, debug):
-    pcd_ori = pcd.copy()
+    # pcd_ori = pcd.copy()
     
     # 在RDF坐标系下计算目标雷达视角下xyz边界
     xmin, xmax, ymin, ymax, zmin, zmax = calculate_voxel_coords_bounds(r, lidar_R_RDF2target, pcd)
@@ -873,6 +876,48 @@ def pcd2img_corrected(pcd, labels=None, IMG_H=512, IMG_W=512, FOV_H_DEG = 70.4, 
 
     return proj_img, mask
 
+def process_pcd2ROI_ramgeview(pcd_path,is_training, IMG_H, IMG_W, label_map_dict, ignore_label):
+    """将吊臂附近点云转的range-view图
+    """
+    pcd = np.loadtxt(pcd_path)
+    if label_map_dict is not None:
+        labels = pcd[:, 3]
+        for key in label_map_dict.keys():
+            labels[labels == key] = label_map_dict[key]
+        assert max(set(labels)) < ignore_label
+        pcd[:, 3] = labels
+    # 计算吊臂半径
+    diaobi_pts = pcd[pcd[:, 3] == 2]
+    diaobi_ground_idx = np.argmax(diaobi_pts[:, 1])
+    diaobi_end_kp = diaobi_pts[diaobi_ground_idx]
+    diaowu_pts = pcd[pcd[:, 3] == 1]
+
+    if len(diaowu_pts)>50:
+        diaowu_center = diaowu_pts.mean(axis=0)
+        r = np.linalg.norm(diaobi_end_kp[:3:2] - diaowu_center[:3:2])
+        roi_center = diaowu_center
+    else:
+        diaobi_highest_idx = np.argmin(diaobi_pts[:, 1])
+        diaobi_highest_kp = diaobi_pts[diaobi_highest_idx]
+        r = np.linalg.norm(diaobi_end_kp[:3:2] - diaobi_highest_kp[:3:2])
+        roi_center = diaobi_highest_kp
+    
+    # r添加随机扰动
+    # if is_training:
+    #     r = r * np.random.uniform(0.6, 1.5)
+    
+    # 构造ROI
+    xmin = roi_center[0] - r
+    xmax = roi_center[0] + r
+    ymin = roi_center[1] - r
+    ymax = roi_center[1] + r
+    zmin = roi_center[2] - r
+    zmax = roi_center[2] + r
+    bbox = [xmin, ymin, zmin, xmax, ymax, zmax]
+    proj_img, mask = pcd2img_zoomed_by_bbox(pcd, bbox, labels=None, IMG_H=IMG_H, IMG_W=IMG_W, ignore_label=ignore_label)
+    return proj_img, mask
+
+
 def rangview2pcd(pcd, pred_mask, IMG_H=512, IMG_W=512, FOV_H_DEG = 70.4, FOV_V_DEG = 70.4):
     """将range-view图转为点云
     默认点云为opencv坐标系
@@ -924,9 +969,123 @@ def rangview2pcd(pcd, pred_mask, IMG_H=512, IMG_W=512, FOV_H_DEG = 70.4, FOV_V_D
     pcd = np.concatenate([pcd, labels[:, None]], 1)
     return pcd
 
+def pcd2img_zoomed_by_bbox(pcd, bbox, labels=None, IMG_H=512, IMG_W=512, ignore_label=4):
+    """
+    将指定3D立方体区域(bbox)内的点云投影到整个range-view图上。
+
+    Args:
+        pcd (np.ndarray): 输入点云 (N, 3) or (N, 4)，坐标系为OpenCV相机坐标系 (x-right, y-down, z-forward).
+        bbox (tuple or list): 定义立方体区域的6个值 (xmin, ymin, zmin, xmax, ymax, zmax).
+        labels (np.ndarray, optional): 点云标签. Defaults to None.
+        IMG_H (int, optional): 输出图像高度. Defaults to 512.
+        IMG_W (int, optional): 输出图像宽度. Defaults to 512.
+        ignore_label (int, optional): 忽略标签的值. Defaults to 4.
+
+    Returns:
+        tuple: (proj_img, mask)
+               proj_img: 4通道图像 (range, x, y, z).
+               mask: 标签掩码.
+    """
+    # --- 1. 根据Bbox计算新的动态FOV ---
+    xmin, ymin, zmin, xmax, ymax, zmax = bbox
+    
+    # 生成Bbox的8个角点
+    corners_3d = np.array(list(itertools.product([xmin, xmax], [ymin, ymax], [zmin, zmax])))
+    
+    # 过滤掉z<=0的角点（在相机后方），这些点无法正确投影
+    corners_3d = corners_3d[corners_3d[:, 2] > 0]
+    if corners_3d.shape[0] == 0:
+        print("Warning: Bbox is entirely behind the camera (z<=0). Returning empty images.")
+        return np.zeros((IMG_H, IMG_W, 4), dtype=np.float32), \
+               np.full((IMG_H, IMG_W), ignore_label, dtype=np.uint8)
+
+    # 将角点坐标转换为球坐标 (yaw, pitch)
+    x_c, y_c, z_c = corners_3d[:, 0], corners_3d[:, 1], corners_3d[:, 2]
+    
+    dist_c = np.linalg.norm(corners_3d, axis=1)
+    yaw_c = np.arctan2(x_c, z_c)
+    pitch_c = np.arcsin(-y_c / (dist_c + 1e-8))
+
+    # 确定新的视场角范围
+    yaw_min, yaw_max = np.min(yaw_c), np.max(yaw_c)
+    pitch_min, pitch_max = np.min(pitch_c), np.max(pitch_c)
+    
+    # 新的总视场角
+    FOV_H_NEW_RAD = yaw_max - yaw_min
+    FOV_V_NEW_RAD = pitch_max - pitch_min
+
+    # --- 2. 投影所有点云 ---
+    x = pcd[:, 0]
+    y = pcd[:, 1]
+    z = pcd[:, 2]
+
+    # 计算距离
+    distance = np.linalg.norm(pcd[:, :3], axis=1)
+
+    # 计算水平角 (yaw) 和俯仰角 (pitch)
+    yaw = np.arctan2(x, z)
+    pitch = np.arcsin(-y / (distance + 1e-8))
+
+    # --- 3. 使用新的动态FOV归一化并映射到图像坐标 ---
+    # 水平坐标 u (列)
+    # 将 [yaw_min, yaw_max] 的 yaw 映射到 [0, W-1]
+    u = ( (yaw - yaw_min) / (FOV_H_NEW_RAD + 1e-8) ) * IMG_W
+    
+    # 垂直坐标 v (行)
+    # 将 [pitch_min, pitch_max] 的 pitch 映射到 [H-1, 0]
+    v = (1.0 - (pitch - pitch_min) / (FOV_V_NEW_RAD + 1e-8)) * IMG_H
+    
+    # 转换为整数像素索引
+    u = u.astype(np.int32)
+    v = v.astype(np.int32)
+
+    # --- 4. 过滤掉新视场外的点 ---
+    # 这里的mask实际上是过滤掉那些投影后不在[0, W-1]和[0, H-1]范围内的点
+    # 这等价于过滤掉角度不在[yaw_min, yaw_max]和[pitch_min, pitch_max]范围内的点
+    mask = (u >= 0) & (u < IMG_W) & (v >= 0) & (v < IMG_H)
+    
+    u_filtered = u[mask]
+    v_filtered = v[mask]
+    
+    # 准备填充的数据
+    points_filtered = pcd[mask,:3]
+    labels_filtered = pcd[mask,3:4]
+    distance_filtered = distance[mask]
+    if labels is not None:
+        labels_filtered = labels[mask]
+    else:
+        labels_filtered = None
+
+    # --- 5. 创建多通道图像并处理遮挡 ---
+    proj_img = np.zeros((IMG_H, IMG_W, 4), dtype=np.float32)
+    proj_mask = np.full((IMG_H, IMG_W), ignore_label, dtype=np.uint8)
+
+    # 按距离降序排序以处理遮挡（最近的点会最后绘制）
+    indices = np.argsort(distance_filtered)[::-1]
+    
+    u_ordered = u_filtered[indices]
+    v_ordered = v_filtered[indices]
+    points_ordered = points_filtered[indices]
+    distance_ordered = distance_filtered[indices]
+    if labels_filtered is not None:
+        labels_ordered = labels_filtered[indices]
+    
+    # 高效填充图像
+    proj_img[v_ordered, u_ordered] = np.stack([
+        distance_ordered,
+        points_ordered[:, 0],
+        points_ordered[:, 1],
+        points_ordered[:, 2],
+    ], axis=1)
+    
+    if labels_filtered is not None:
+        proj_mask[v_ordered, u_ordered] = labels_ordered
+
+    return proj_img, proj_mask
+
 def vis_voxel(voxel, res_file):
     """体素化结果保存为点云, 默认voxel值为0/1
     """
     indices = np.where(voxel == 1)
-    coords = np.stack(indices,1)
+    coords = np.stack(indices, 1)
     np.savetxt(res_file, coords)

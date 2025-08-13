@@ -24,6 +24,7 @@ from .litehrnet import LiteHRNet
 from .efficientnet_lite import EfficientNetLite
 
 from .hrw18_fcn_regen import HR18s_FCN
+from .hrw18_fcn_regen_v2 import HR18s_FCN_v2
 
 __all__ = [
     'ResNet', 'ResNetV1c', 'ResNetV1d', 'ResNeXt', 'HRNet', 'FastSCNN',
@@ -31,5 +32,5 @@ __all__ = [
     'VisionTransformer', 'SwinTransformer', 'MixVisionTransformer',
     'BiSeNetV1', 'BiSeNetV2', 'ICNet', 'TIMMBackbone', 'ERFNet', 'PCPVT',
     'SVT', 'STDCNet', 'STDCContextPathNet', 'BEiT', 'MAE', 'LiteHRNet',
-    'EfficientNetLite', 'HR18s_FCN'
+    'EfficientNetLite', 'HR18s_FCN', 'HR18s_FCN_v2'
 ]

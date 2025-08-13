@@ -58,14 +58,14 @@ def gen_train_val_file():
         # "/home/zhaoxin/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd7/lidar"
         # "projects/pcd_seg/dataset/multiCrane"
         # "/home/zhaoxin/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd8/lidar"
-        "/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd10/lidar"
+        "/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd11/lidar"
     ]
     pcd_paths = []
     for pcd_folder in pcd_folder_list:
         paths = glob(os.path.join(pcd_folder, '*'))
         pcd_paths.extend(paths)
 
-    with multiprocessing.Pool(3) as pool:
+    with multiprocessing.Pool(20) as pool:
         results = pool.map(is_valid_pcd, pcd_paths)
     
     pcd_paths = np.asarray(pcd_paths)
@@ -73,7 +73,7 @@ def gen_train_val_file():
     pcd_paths = pcd_paths[results]
     print(len(pcd_paths))
 
-    train_txt = "projects/pcd_seg/dataset/4cls/4channels/pcd10.txt"
+    train_txt = "projects/pcd_seg/dataset/4cls/4channels/pcd11.txt"
     # val_txt = "projects/pcd_seg/dataset/4cls/4channels/pcd8_val.txt"
     train_f = open(train_txt, 'w')
     # val_f = open(val_txt, 'w')

@@ -7,12 +7,11 @@ import mmcv
 from typing import DefaultDict
 from tqdm import tqdm
 import torch
-from mmseg.datasets.pipelines.loading import transform_occupancy
 from glob import glob
 from mmseg.core.hook.qat_hook import _prepare_qat_model
 from mmcv.runner import load_checkpoint
 import time
-from mmseg.datasets.pipelines.loading import pcd2img_corrected, rangview2pcd
+from mmseg.utils.pcd_utils import pcd2img_corrected, rangview2pcd
 from mmseg.datasets.builder import build_dataset
 from mmcv import Config
 import shutil
@@ -93,10 +92,11 @@ def browse_dataset():
     shutil.rmtree(save_folder, ignore_errors=True)
     mmcv.mkdir_or_exist(save_folder)
 
-    for idx in tqdm(range(100)):
+    for idx in tqdm(range(1)):
         item = dataset[idx]
         mask = item['gt_semantic_seg'].data[0].numpy()
         file_name = os.path.basename(item['img_metas'].data['filename']).split('.')[0]
+        print(file_name)
         vis_mask = colorize_mask(mask)
         img = item['img'].data[0].numpy()
         # 伪彩色img
@@ -143,5 +143,5 @@ def test_inference():
     np.savetxt(f'{result_folder}/{file_name}_pred.txt', pcd_color)
 
 if __name__ == "__main__":
-    # browse_dataset()    
-    test_inference()
+    browse_dataset()
+    # test_inference()

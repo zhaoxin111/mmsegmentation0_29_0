@@ -243,10 +243,10 @@ class FormatBundlePCD(object):
             if len(img.shape) < 3:
                 img = np.expand_dims(img, -1)
             # [W,H,D]->[D,H,W]
-            img = img.transpose((2,1,0))
+            # img = img.transpose((2,1,0))
             results['img'] = DC(to_tensor(img), stack=True)
         if 'gt_semantic_seg' in results:
-            results['gt_semantic_seg'] = results['gt_semantic_seg'].transpose((2,1,0))
+            # results['gt_semantic_seg'] = results['gt_semantic_seg'].transpose((2,1,0))
             # convert to long
             results['gt_semantic_seg'] = DC(
                 to_tensor(results['gt_semantic_seg'][None,

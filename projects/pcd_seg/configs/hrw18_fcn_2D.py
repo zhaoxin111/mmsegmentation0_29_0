@@ -53,7 +53,7 @@ model = dict(
                 num_blocks=(2, 2, 2, 2),
                 num_channels=(18, 36, 72, 144)))),
     decode_head=dict(
-        type='FCNHead_occupancy',
+        type='FCNHead_occupancy_v2',
         resize_mode='bilinear',
         in_channels=[18, 36, 72, 144],
         in_index=(0, 1, 2, 3),
@@ -168,6 +168,28 @@ ds_train_pcd10 = dict(
     classes=classes,
     ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd10.txt")
 
+ds_train_pcd11 = dict(
+    type=dataset_type,
+    data_root='',
+    reduce_zero_label=reduce_zero_label,
+    img_dir=None,
+    ann_dir=None,
+    pipeline=train_pipeline,
+    ignore_index=ignore_index,
+    classes=classes,
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd11.txt")
+
+ds_train_pcdbigbox = dict(
+    type=dataset_type,
+    data_root='',
+    reduce_zero_label=reduce_zero_label,
+    img_dir=None,
+    ann_dir=None,
+    pipeline=train_pipeline,
+    ignore_index=ignore_index,
+    classes=classes,
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd_bigbox.txt")
+
 ds_val = dict(
     type=dataset_type,
     data_root='',
@@ -177,12 +199,12 @@ ds_val = dict(
     pipeline=test_pipeline,
     ignore_index=ignore_index,
     classes=classes,
-    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd10.txt")
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd_box_train.txt")
 
 data = dict(
     samples_per_gpu=4,
     workers_per_gpu=4,
-    train=[ds_train_pcd_box, ds_train_pcd9, ds_train_pcd10],
+    train=[ds_train_pcd_box, ds_train_pcd9, ds_train_pcd10, ds_train_pcd11, ds_train_pcdbigbox],
     val=ds_val,
     test=ds_val
     )
@@ -212,14 +234,15 @@ custom_hooks = [
         momentum=0.0001,
         priority=49)
 ]
-load_from = 'work_dirs/pcd/4cls/yz/iter_10000.pth'
+load_from = 'work_dirs/pcd/4cls/yz_ft_v3/iter_4000.pth'
 # load_from = None
 
-runner = dict(type='IterBasedRunner', max_iters=10000)
+runner = dict(type='IterBasedRunner', max_iters=6000)
 checkpoint_config = dict(by_epoch=False, interval=1000, max_keep_ckpts=1)
 evaluation = dict(interval=1000, metric='mIoU', pre_eval=True, rescale=False)
 
-work_dir = 'work_dirs/pcd/4cls/yz_WHD'
-# 2025.7.25 
-# 使用全新渲染的数据，完全对齐测试的预处理方式处理voxel
+work_dir = 'work_dirs/pcd/4cls/yz_DHW_debug'
+# 2025.8.6
 # 在倾斜视角预测
+# 使用FCNHead_occupancy_v2
+# 调整数据增强,添加训练数据
