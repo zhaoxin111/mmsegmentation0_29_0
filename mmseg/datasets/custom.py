@@ -71,7 +71,7 @@ class CustomDataset(Dataset):
         file_client_args (dict): Arguments to instantiate a FileClient.
             See :class:`mmcv.fileio.FileClient` for details.
             Defaults to ``dict(backend='disk')``.
-        ds_txt_file (str): 数据对文件,记录图片与seg mask的想对路径
+        ds_txt_file (str): 数据对文件,记录图片与seg mask的相对路径
     """
 
     CLASSES = None

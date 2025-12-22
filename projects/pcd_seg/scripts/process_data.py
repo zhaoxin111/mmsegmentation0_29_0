@@ -11,6 +11,7 @@ from mmcv import Config
 import cv2
 from ransac_plane import project_5D, get_min_z, RANSAC_Plane
 import math
+from tqdm import tqdm
 # from scipy.spatial.transform import Rotation
 
 
@@ -116,6 +117,26 @@ def gen_train_val_file_ori():
             train_f.write(line)
         else:
             val_f.write(line)
+
+def gen_livox_dataset():
+    data_root = '/workspace/datasets/project_leser_eye/bohai_data/'
+    pcd_paths = glob(os.path.join(data_root, '*/*/*/propagated_merged_labeled_pcd/*.txt'))
+
+    pcd_file = 'projects/pcd_seg/dataset/4cls/4channels/livox_trainv1.txt'
+    num_invalid = 0
+    with open(pcd_file, 'w') as f:
+        for pcd_path in pcd_paths:
+            pcd = np.loadtxt(pcd_path)
+            labels = pcd[:,3]
+            if (labels==2).sum() < 60:
+                print('no crane in', pcd_path)
+                num_invalid += 1
+                continue
+            ground_coef_file = os.path.join(os.path.dirname(os.path.dirname(pcd_path)), 'ground_coefficients.txt')
+            if not os.path.exists(ground_coef_file):
+                print('no ground coef in', pcd_path)
+            f.write(f'{pcd_path}\n')
+    print(f'num invalid: {num_invalid}')
 
 
 def browse_dataset():
@@ -475,29 +496,71 @@ def sample_pcd_center_data():
         save_path = os.path.join(save_folder, os.path.basename(pcd_path))
         np.savetxt(save_path,pcd_livox)
         
-def analysize_diaowu():
-    pcd_path1 = 'projects/pcd_seg/dataset/4cls/4channels/pcd6_train.txt'
+def analyze_diaowu():
+    from collections import defaultdict
+    pcd_path1 = 'projects/pcd_seg/dataset/4cls/4channels/livox_trainv1.txt'
     with open(pcd_path1,'r') as f:
         lines = f.readlines()
-    for line in lines:
+    num_no_diaowu = 0
+    num_min_diaowu = 0
+
+    status_dict = defaultdict(dict)
+    for line in tqdm(lines):
         line = line.strip()
         pcd = np.loadtxt(line)
-        diaowu_pts = pcd[pcd[:, 3] == 1]
-        if len(diaowu_pts)==0: 
-            print(f'{line} has no diaowu')
-            continue
-        
-        h = diaowu_pts[:, 1].max() - diaowu_pts[:, 1].min()
-        w = diaowu_pts[:, 0].max() - diaowu_pts[:, 0].min()
-        d = diaowu_pts[:,2].max() - diaowu_pts[:, 2].min()
-        min_size = min(h,w,d)
+        diaowu_pts = pcd[pcd[:, 3] == 4]
         num_pts = len(diaowu_pts)
+        bag_name = '/'.join(line.split('/')[-5:-2])
+        if num_pts == 0:
+            num_no_diaowu += 1
+            cur_num = status_dict[bag_name].get('num_no_diaowu',0)
+            status_dict[bag_name]['num_no_diaowu'] = cur_num + 1
+        elif num_pts < 50:
+            num_min_diaowu += 1
+            cur_num = status_dict[bag_name].get('num_min_diaowu',0)
+            status_dict[bag_name]['num_min_diaowu'] = cur_num + 1
+        cur_num = status_dict[bag_name].get('num_files',0)
+        status_dict[bag_name]['num_files'] = cur_num + 1
+    print(f'num_no_diaowu: {num_no_diaowu}')
+    print(f'num_min_diaowu: {num_min_diaowu}')
 
-        if num_pts<50 or min_size<0.5:
-            print(f'{line} has {num_pts} pts, min size: {min_size}')
+    for bag_name in status_dict.keys():
+        num_no_diaowu = status_dict[bag_name].get('num_no_diaowu', 0)
+        num_min_diaowu = status_dict[bag_name].get('num_min_diaowu', 0)
+        num_files = status_dict[bag_name].get('num_files', 0)
+        if num_no_diaowu / num_files > 0.5 or num_min_diaowu / num_files > 0.5:
+            print(f'bag_name: {bag_name}',end=' ')
+            print(f'num_files: {num_files}',end=' ')
+            print(f'num_no_diaowu: {num_no_diaowu}',end=' ')
+            print(f'num_min_diaowu: {num_min_diaowu}')
+
+def delete_folders_with_name(parent_folder, target_folder_name):
+        """
+        删除指定父文件夹下所有指定名称的文件夹
+        
+        Args:
+            parent_folder: 要搜索的父文件夹路径
+            target_folder_name: 要删除的文件夹名称
+        """
+        deleted_count = 0
+        
+        # 遍历父文件夹
+        for root, dirs, files in os.walk(parent_folder, topdown=False):
+            for dir_name in dirs:
+                if dir_name == target_folder_name:
+                    folder_path = os.path.join(root, dir_name)
+                    try:
+                        shutil.rmtree(folder_path)  # 删除文件夹及其所有内容
+                        print(f"已删除: {folder_path}")
+                        deleted_count += 1
+                    except Exception as e:
+                        print(f"删除失败 {folder_path}: {e}")
+        
+        print(f"总共删除了 {deleted_count} 个 '{target_folder_name}' 文件夹")
 
 if __name__ == "__main__":
-    gen_train_val_file()
+    # gen_train_val_file()
+    # gen_livox_dataset()
     # browse_dataset()
     # count_classes()
     # test_rotate()
@@ -512,4 +575,8 @@ if __name__ == "__main__":
     # livox2camera_deploy()
     # sample_pcd_center_data()
 
-    # analysize_diaowu()
+    analyze_diaowu()
+
+    # data_root = '/workspace/datasets/project_leser_eye/bohai_data'
+    # delete_folders_with_name(data_root,'propagated_merged_labeled_pcd')
+    

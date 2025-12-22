@@ -155,7 +155,7 @@ class LoadPCD(object):
                                 results['img_info']['filename'])
         else:
             filename = results['img_info']['filename']
-        img, mask = pcd_utils.process_pcd_v2(
+        img, mask = pcd_utils.process_pcd_v3(
             is_training=self.is_training,
             pcd_path=filename,
             img_padding=self.img_padding,

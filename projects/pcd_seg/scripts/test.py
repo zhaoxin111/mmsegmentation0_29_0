@@ -898,16 +898,16 @@ if __name__ == "__main__":
     #           'r') as f:
     #     test_files = [line.strip() for line in f.readlines()]
 
-    work_dir = 'work_dirs/pcd/4cls/xz_DHW'
+    work_dir = 'work_dirs/pcd/4cls/livox_ft_v1'
     device = 'cuda:0'
     resolution = 224
     infer_mode = 'mmseg'
     from_loading = True
-    pseudo_view = 'xz'
+    pseudo_view = 'yz'
     is_livox = False
     save_folder = f'{work_dir}/results/{infer_mode}/new_1bag'
 
-    config = f'{work_dir}/hrw18_fcn_2D.py'
+    config = f'{work_dir}/hrw18_fcn_2D_ftlivox.py'
     # if not infer_mode.endswith('QAT'):
     #     config = f'{work_dir}/hrw18_fcn_occupancy.py'
     # else:

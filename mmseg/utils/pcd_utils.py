@@ -609,8 +609,8 @@ def process_pcd_v2(pcd_path,
     # r添加随机扰动
     if is_training:
         r = r * np.random.uniform(0.6, 1.5)
-    voxel_grid, voxel_mask, coord_tuples, valid_mask = pcd2voxel(pcd_path, pcd, lidar2scene_R, lidar2scene_t, resolution, ignore_label, img_padding, R, r, debug=True)
-    # voxel_grid, voxel_mask = pcd2voxel(pcd_path, pcd, lidar2scene_R, lidar2scene_t, resolution, ignore_label, img_padding, R, r, debug=False)
+    voxel_grid, voxel_mask, coord_tuples, valid_mask = pcd2voxel(pcd_path, pcd , resolution, ignore_label, img_padding, R, r, debug=True)
+    # voxel_grid, voxel_mask = pcd2voxel(pcd_path, pcd, resolution, ignore_label, img_padding, R, r, debug=False)
     # if is_training and np.random.uniform(0, 1) >= 0.5:
     #     voxel_grid, voxel_mask = random_modify_voxels(voxel_matrix=voxel_grid, voxel_mask=voxel_mask, ratio_1_to_0=0.05, ratio_0_to_1=1e-5, ignore_label=ignore_label)
 
@@ -632,7 +632,153 @@ def process_pcd_v2(pcd_path,
     '''
     return voxel_grid, voxel_mask
 
-def pcd2voxel(pcd_path, pcd, lidar2scene_R, lidar2scene_t, resolution, ignore_label, img_padding, lidar_R_RDF2target, r, debug):
+def livox2camera(pcd):
+    """将点云从览沃坐标系转至相机坐标系
+    """
+    # pcd_mask = pcd[:, 0] > 1
+    # pcd = pcd[pcd_mask]
+    R = get_rotation_mat(axis='zy', angles=[-np.pi / 2, np.pi / 2])
+    pcd = pcd.dot(R.T)
+    return pcd
+
+def load_ground_coef(ground_coef_file):
+    with open(ground_coef_file, 'r') as f:
+        line = f.readline().strip()
+    coef = [float(c) for c in line.split(',')]
+    return coef     
+
+def process_pcd_v3(pcd_path,
+                is_training,
+                pseudo_view,
+                img_padding=0,
+                resolution=224,
+                label_map_dict=None,
+                cls2label={'bg':0, 'ground':1, 'diaobi':2, 'diaosheng':3, 'diaowu':4},
+                ignore_label=4):
+    """针对接近俯视视角点云体素化
+    pcd_path: livox坐标系点云
+    """
+    assert pseudo_view in ['yz', 'xz', 'xy'] # yz表示斜视，xz表示俯视, xy表示正视
+    pcd = np.loadtxt(pcd_path)
+
+    # livox to RDF
+    pcd[:,:3] = livox2camera(pcd[:,:3])
+
+    ground_coef_file = os.path.join(os.path.dirname(os.path.dirname(pcd_path)), 'ground_coefficients.txt')
+    if not os.path.exists(ground_coef_file):
+        print('no ground coef in', pcd_path)
+    assert os.path.exists(ground_coef_file)
+    ground_coef = load_ground_coef(ground_coef_file)
+
+    ground_coef = np.array(ground_coef)[:3]
+    ground_coef = livox2camera(ground_coef.reshape(1,3)).flatten()
+
+    # 地面矫正至水平
+    def correct_ground(pcd, ground_coef):
+        cur_ground = np.array(ground_coef)[:3]
+        cur_ground /= np.linalg.norm(cur_ground)
+        target = np.array([0,-1,0])
+        R = get_rotation_matrix_from_vectors(cur_ground, target)
+        pcd[:,:3] = pcd[:,:3].dot(R.T)
+        max_y = np.max(pcd[:,1])
+        pcd[:,1] -= max_y
+        return pcd
+    # 将地面矫正并置零
+    pcd = correct_ground(pcd, ground_coef)
+
+    if is_training:
+        if pseudo_view == 'yz':
+            r_y = 0
+            r_x = np.random.uniform(-45/180*np.pi,
+                                    0/180*np.pi)
+        elif pseudo_view == 'xz':
+            r_x = np.random.uniform(-90/180*np.pi,
+                                    -45/180*np.pi)
+            r_y = 0
+    else:
+        if pseudo_view == 'yz':
+            r_y = 0
+            r_x = -10/180*np.pi
+        elif pseudo_view == 'xz':
+            r_x = -80/180*np.pi
+            r_y = 0
+    if pseudo_view == 'yz':
+        R1 = get_rotation_mat(axis='y', angles=[r_y])
+        R2 = get_rotation_mat(axis='x', angles=[r_x])
+        R = R1@R2
+    elif pseudo_view == 'xz':
+        R = get_rotation_mat(axis='x', angles=[r_x]) @ get_rotation_mat(axis='y', angles=[r_y])
+    elif pseudo_view == 'xy':
+        R = np.eye(3)
+
+    num_pcd = len(pcd)
+    if is_training and np.random.uniform(0, 1) >= 0.5:
+        # add noise
+        noise = np.random.normal(0, 0.15, (num_pcd, 3))
+        pcd[:, :3] = pcd[:, :3] + noise
+
+    if is_training and np.random.uniform(0, 1) >= 0.5:
+        # dropout
+        pcd_indices = np.arange(num_pcd)
+        np.random.shuffle(pcd_indices)
+        pcd = pcd[pcd_indices[:int(num_pcd * 0.7)]]
+
+    # 将psat label转至模型label
+    labels = pcd[:, 3]
+    # classes = ('bg', 'diaowu', 'diaobi', 'diaosheng', 'ignore')
+    # psat label {'bg':0, 'ground':1, 'diaobi':2, 'diaosheng':3, 'diaowu':4}
+    labels[labels==1] = 0
+    labels += 100
+    labels[labels==100] = 0
+    labels[labels==102] = 2
+    labels[labels==103] = 3
+    labels[labels==104] = 1
+    assert max(labels) < ignore_label
+
+    # 计算吊臂半径
+    diaobi_pts = pcd[labels == 2]
+    diaobi_ground_idx = np.argmax(diaobi_pts[:, 1])
+    diaobi_end_kp = diaobi_pts[diaobi_ground_idx]
+    diaowu_pts = pcd[labels == 1]
+
+    if len(diaowu_pts)>50:
+        diaowu_center = diaowu_pts.mean(axis=0)
+        r = np.linalg.norm(diaobi_end_kp[:3:2] - diaowu_center[:3:2])
+    else:
+        diaobi_highest_idx = np.argmin(diaobi_pts[:, 1])
+        diaobi_highest_kp = diaobi_pts[diaobi_highest_idx]
+        r = np.linalg.norm(diaobi_end_kp[:3:2] - diaobi_highest_kp[:3:2])
+    
+    # r添加随机扰动
+    if is_training:
+        r = r * np.random.uniform(0.6, 1.5)
+    np.savetxt(f'./tmp/{os.path.basename(pcd_path)}', pcd)
+    voxel_grid, voxel_mask, coord_tuples, valid_mask = pcd2voxel(pcd_path, pcd , resolution, ignore_label, img_padding, R, r, debug=True)
+    # voxel_grid, voxel_mask = pcd2voxel(pcd_path, pcd, resolution, ignore_label, img_padding, R, r, debug=False)
+    # if is_training and np.random.uniform(0, 1) >= 0.5:
+    #     voxel_grid, voxel_mask = random_modify_voxels(voxel_matrix=voxel_grid, voxel_mask=voxel_mask, ratio_1_to_0=0.05, ratio_0_to_1=1e-5, ignore_label=ignore_label)
+
+    # [W,H,D]->[D,H,W]
+    voxel_grid = voxel_grid.transpose((2,1,0))
+    voxel_mask = voxel_mask.transpose((2,1,0))
+    # debug
+    # grid->pcd
+    '''
+    save_path = os.path.join(
+        './tmp',
+        os.path.basename(pcd_path)+'_voxel.txt')
+
+    indices = np.where(voxel_mask<4)
+    coords = np.stack(indices,1)
+    labels = voxel_mask[indices]
+    mask_gt = np.concatenate([coords, labels.reshape(-1,1)],1)
+    np.savetxt(save_path, mask_gt)
+    '''
+    return voxel_grid, voxel_mask
+
+
+
+def pcd2voxel(pcd_path, pcd, resolution, ignore_label, img_padding, lidar_R_RDF2target, r, debug):
     # pcd_ori = pcd.copy()
     
     # 在RDF坐标系下计算目标雷达视角下xyz边界
@@ -672,8 +818,11 @@ def pcd2voxel(pcd_path, pcd, lidar2scene_R, lidar2scene_t, resolution, ignore_la
 
     coord_tuples = [tuple(coord) for coord in valid_coords]
     # 使用NumPy的数组索引和切片一次性设置所有坐标
-    voxel_grid[tuple(zip(*coord_tuples))] = 1
-    voxel_mask[tuple(zip(*coord_tuples))] = pcd[:, 3]
+    if len(coord_tuples) == 0:
+        print(f'invalid input data.{pcd_path}')
+    else:
+        voxel_grid[tuple(zip(*coord_tuples))] = 1
+        voxel_mask[tuple(zip(*coord_tuples))] = pcd[:, 3]
 
     if debug:
         return voxel_grid, voxel_mask, coord_tuples, valid_mask

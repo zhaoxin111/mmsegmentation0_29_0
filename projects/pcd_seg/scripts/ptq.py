@@ -143,6 +143,34 @@ def convert_QAT_model():
         converter.convert()
     print('convert tflite done')
 
+def convert_QAT_model():
+    config = 'work_dirs/pcd/4cls/yz_ft_v3_qat/hrw18_fcn_2D_qat.py'
+    checkpoint = 'work_dirs/pcd/4cls/yz_ft_v3_qat/iter_5000.pth'
+    input_shape = (1, 224, 224, 224)
+    tflite_path = 'work_dirs/pcd/4cls/yz_ft_v3_qat/qat_int8.tflite'
+
+    model = init_segmentor(config, None, device='cuda')
+    quantizer = _prepare_qat_model(
+        model=model, input_shape=input_shape, export_onnx=True)
+    checkpoint = load_checkpoint(model, checkpoint, map_location='cpu')
+    model.forward = model.forward_dummy
+    model.eval()
+    dummy_input = torch.randn(input_shape)
+
+    with torch.no_grad():
+        model.eval()
+        model.cpu()
+
+        model = quantizer.convert(model)
+        torch.backends.quantized.engine = 'qnnpack'
+        converter = TFLiteConverter(
+            model,
+            dummy_input[0:1, ...],
+            quantize_target_type="int8",
+            tflite_path=tflite_path,
+            nchw_transpose=False)
+        converter.convert()
+    print('convert tflite done')
 
 if __name__ == "__main__":
     # regen_model()

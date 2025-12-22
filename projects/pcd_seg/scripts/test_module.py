@@ -1,6 +1,7 @@
 import torch
 from mmcv import Config
 from torch import nn
+import numpy as np
 
 from mmseg.models import build_segmentor
 from tests.test_models.test_segmentors.utils import _demo_mm_inputs
@@ -84,14 +85,15 @@ def test_model():
     _segmentor_forward_train_test(segmentor)
 
 def test_process_pcd_yz_view():
-    pcd_paths = ['/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd_box2/lidar/scene371_lidar4.txt']
+    # pcd_paths = ['/workspace/datasets/project_leser_eye/bohai_data/20250710/0818080125010006_147/bag_20250702_085311/propagated_merged_labeled_pcd/000160.txt']
 
-    # with open('projects/pcd_seg/dataset/4cls/4channels/pcd_box_train.txt','r') as f:
-    #     pcd_paths = f.readlines()
-    from mmseg.utils.pcd_utils import process_pcd_v2
+    with open('projects/pcd_seg/dataset/4cls/4channels/livox_trainv1.txt','r') as f:
+        pcd_paths = f.readlines()
+        np.random.shuffle(pcd_paths)
+    from mmseg.utils.pcd_utils import process_pcd_v2, process_pcd_v3
     for pcd_path in pcd_paths[:10]:
         pcd_path = pcd_path.strip()
-        img, mask = process_pcd_v2(pcd_path, False, 'yz', label_map_dict = {3:0, 4:3, 5:0}, ignore_label=4, resolution=224)
+        img, mask = process_pcd_v3(pcd_path, True, 'yz', label_map_dict = None, ignore_label=4, resolution=224)
         
         
 
