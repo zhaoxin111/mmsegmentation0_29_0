@@ -155,15 +155,24 @@ class LoadPCD(object):
                                 results['img_info']['filename'])
         else:
             filename = results['img_info']['filename']
-        img, mask = pcd_utils.process_pcd_v3(
-            is_training=self.is_training,
-            pcd_path=filename,
-            img_padding=self.img_padding,
-            pseudo_view=self.pseudo_view,
-            resolution=self.resolution,
-            label_map_dict=self.label_map_dict,
-            ignore_label=self.ignore_label)
-
+        if 'propagated_merged_labeled_pcd' in filename:
+            img, mask = pcd_utils.process_livox_pcd(
+                is_training=self.is_training,
+                pcd_path=filename,
+                img_padding=self.img_padding,
+                pseudo_view=self.pseudo_view,
+                resolution=self.resolution,
+                label_map_dict=None,
+                ignore_label=self.ignore_label)
+        else:
+            img, mask = pcd_utils.process_synthetic_pcd(
+                is_training=self.is_training,
+                pcd_path=filename,
+                img_padding=self.img_padding,
+                pseudo_view=self.pseudo_view,
+                resolution=self.resolution,
+                label_map_dict={3:0, 4:3, 5:0},
+                ignore_label=self.ignore_label)
         num_channels = img.shape[2]
         results['img_norm_cfg'] = dict(
             mean=np.zeros(num_channels, dtype=np.float32),

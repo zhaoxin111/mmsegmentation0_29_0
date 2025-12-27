@@ -124,18 +124,36 @@ def gen_livox_dataset():
 
     pcd_file = 'projects/pcd_seg/dataset/4cls/4channels/livox_trainv1.txt'
     num_invalid = 0
+    has_diaowu_list = []
+    no_diaowu_list = []
+    
+    for pcd_path in pcd_paths:
+        pcd = np.loadtxt(pcd_path)
+        labels = pcd[:,3]
+        if (labels==2).sum() < 60:
+            print('no crane in', pcd_path)
+            num_invalid += 1
+            continue
+        ground_coef_file = os.path.join(os.path.dirname(os.path.dirname(pcd_path)), 'ground_coefficients.txt')
+        if not os.path.exists(ground_coef_file):
+            print('no ground coef in', pcd_path)
+            continue
+        diaowu_mask = labels==4
+        if diaowu_mask.sum() > 10:
+            has_diaowu_list.append(pcd_path)
+        else:
+            no_diaowu_list.append(pcd_path)
+        # f.write(f'{pcd_path}\n')
+    num_diaowu = len(has_diaowu_list)
+    np.random.shuffle(no_diaowu_list)
+    np.random.shuffle(has_diaowu_list)
+    
+
     with open(pcd_file, 'w') as f:
-        for pcd_path in pcd_paths:
-            pcd = np.loadtxt(pcd_path)
-            labels = pcd[:,3]
-            if (labels==2).sum() < 60:
-                print('no crane in', pcd_path)
-                num_invalid += 1
-                continue
-            ground_coef_file = os.path.join(os.path.dirname(os.path.dirname(pcd_path)), 'ground_coefficients.txt')
-            if not os.path.exists(ground_coef_file):
-                print('no ground coef in', pcd_path)
-            f.write(f'{pcd_path}\n')
+        for i in range(num_diaowu):
+            f.write(f'{has_diaowu_list[i]}\n')
+        # for i in range(int(num_diaowu*0.2)):
+        #     f.write(f'{no_diaowu_list[i]}\n')
     print(f'num invalid: {num_invalid}')
 
 
@@ -560,7 +578,7 @@ def delete_folders_with_name(parent_folder, target_folder_name):
 
 if __name__ == "__main__":
     # gen_train_val_file()
-    # gen_livox_dataset()
+    gen_livox_dataset()
     # browse_dataset()
     # count_classes()
     # test_rotate()
@@ -575,7 +593,7 @@ if __name__ == "__main__":
     # livox2camera_deploy()
     # sample_pcd_center_data()
 
-    analyze_diaowu()
+    # analyze_diaowu()
 
     # data_root = '/workspace/datasets/project_leser_eye/bohai_data'
     # delete_folders_with_name(data_root,'propagated_merged_labeled_pcd')

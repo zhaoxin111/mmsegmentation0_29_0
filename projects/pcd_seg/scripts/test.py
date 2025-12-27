@@ -898,7 +898,7 @@ if __name__ == "__main__":
     #           'r') as f:
     #     test_files = [line.strip() for line in f.readlines()]
 
-    work_dir = 'work_dirs/pcd/4cls/livox_ft_v1'
+    work_dir = 'work_dirs/pcd/4cls/livox_ft_v3'
     device = 'cuda:0'
     resolution = 224
     infer_mode = 'mmseg'

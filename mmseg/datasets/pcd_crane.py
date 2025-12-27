@@ -11,8 +11,6 @@ from mmseg.core import eval_metrics, intersect_and_union, pre_eval_to_metrics
 
 @DATASETS.register_module()
 class Crane_pcd(CustomDataset):
-    # CLASSES = ('bg', 'diaoWu', 'diaoBi', 'person', 'diaoSheng', 'qianYinSheng',
-    #            'ignore')
 
     PALETTE = [
         [255, 0, 0],  # 红色

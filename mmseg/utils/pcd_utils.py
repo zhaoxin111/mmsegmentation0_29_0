@@ -516,7 +516,7 @@ def random_modify_voxels(voxel_matrix: np.ndarray,
         voxel_mask[coords_to_change_0_to_1] = 0
     return voxel_matrix, voxel_mask
 
-def process_pcd_v2(pcd_path,
+def process_synthetic_pcd(pcd_path,
                 is_training,
                 pseudo_view,
                 img_padding=0,
@@ -647,7 +647,7 @@ def load_ground_coef(ground_coef_file):
     coef = [float(c) for c in line.split(',')]
     return coef     
 
-def process_pcd_v3(pcd_path,
+def process_livox_pcd(pcd_path,
                 is_training,
                 pseudo_view,
                 img_padding=0,
@@ -718,10 +718,18 @@ def process_pcd_v3(pcd_path,
         pcd[:, :3] = pcd[:, :3] + noise
 
     if is_training and np.random.uniform(0, 1) >= 0.5:
+        # 随机去除部分非吊绳，吊物的点云
         # dropout
-        pcd_indices = np.arange(num_pcd)
-        np.random.shuffle(pcd_indices)
-        pcd = pcd[pcd_indices[:int(num_pcd * 0.7)]]
+        # pcd_indices = np.arange(num_pcd)
+        # np.random.shuffle(pcd_indices)
+        # pcd = pcd[pcd_indices[:int(num_pcd * 0.7)]]
+        label = pcd[:,3]
+        mask_bg = label < 3
+        # 对背景点随机采样70%
+        pcd_bg = pcd[mask_bg]
+        pcd_bg = pcd_bg[np.random.choice(len(pcd_bg), int(len(pcd_bg) * 0.7), replace=False)]
+        pcd = np.vstack((pcd_bg, pcd[mask_bg==False]))
+        label = pcd[:,3]
 
     # 将psat label转至模型label
     labels = pcd[:, 3]
@@ -752,7 +760,7 @@ def process_pcd_v3(pcd_path,
     # r添加随机扰动
     if is_training:
         r = r * np.random.uniform(0.6, 1.5)
-    np.savetxt(f'./tmp/{os.path.basename(pcd_path)}', pcd)
+    # np.savetxt(f'./tmp/{os.path.basename(pcd_path)}', pcd)
     voxel_grid, voxel_mask, coord_tuples, valid_mask = pcd2voxel(pcd_path, pcd , resolution, ignore_label, img_padding, R, r, debug=True)
     # voxel_grid, voxel_mask = pcd2voxel(pcd_path, pcd, resolution, ignore_label, img_padding, R, r, debug=False)
     # if is_training and np.random.uniform(0, 1) >= 0.5:

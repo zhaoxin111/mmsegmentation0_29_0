@@ -145,7 +145,7 @@ ds_train = dict(
     pipeline=train_pipeline,
     ignore_index=ignore_index,
     classes=classes,
-    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/livox_trainv1.txt")
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/livox_trainv1_onlydiaowu.txt")
 
 ds_val = dict(
     type=dataset_type,
@@ -156,12 +156,67 @@ ds_val = dict(
     pipeline=test_pipeline,
     ignore_index=ignore_index,
     classes=classes,
-    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/livox_trainv1.txt")
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/livox_trainv1_onlydiaowu.txt")
+
+ds_train_pcd_box = dict(
+    type=dataset_type,
+    data_root='',
+    reduce_zero_label=reduce_zero_label,
+    img_dir=None,
+    ann_dir=None,
+    pipeline=train_pipeline,
+    ignore_index=ignore_index,
+    classes=classes,
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd_box_train.txt")
+
+ds_train_pcd9 = dict(
+    type=dataset_type,
+    data_root='',
+    reduce_zero_label=reduce_zero_label,
+    img_dir=None,
+    ann_dir=None,
+    pipeline=train_pipeline,
+    ignore_index=ignore_index,
+    classes=classes,
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd9.txt")
+
+ds_train_pcd10 = dict(
+    type=dataset_type,
+    data_root='',
+    reduce_zero_label=reduce_zero_label,
+    img_dir=None,
+    ann_dir=None,
+    pipeline=train_pipeline,
+    ignore_index=ignore_index,
+    classes=classes,
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd10.txt")
+
+ds_train_pcd11 = dict(
+    type=dataset_type,
+    data_root='',
+    reduce_zero_label=reduce_zero_label,
+    img_dir=None,
+    ann_dir=None,
+    pipeline=train_pipeline,
+    ignore_index=ignore_index,
+    classes=classes,
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd11.txt")
+
+ds_train_pcdbigbox = dict(
+    type=dataset_type,
+    data_root='',
+    reduce_zero_label=reduce_zero_label,
+    img_dir=None,
+    ann_dir=None,
+    pipeline=train_pipeline,
+    ignore_index=ignore_index,
+    classes=classes,
+    ds_txt_file="projects/pcd_seg/dataset/4cls/4channels/pcd_bigbox.txt")
 
 data = dict(
     samples_per_gpu=4,
     workers_per_gpu=4,
-    train=[ds_train],
+    train=[ds_train, ds_train_pcd_box, ds_train_pcd9, ds_train_pcd10, ds_train_pcd11, ds_train_pcdbigbox],
     val=ds_val,
     test=ds_val
     )
@@ -173,7 +228,7 @@ resume_from = None
 workflow = [('train', 1)]
 cudnn_benchmark = True
 # optimizer = dict(type='SGD', lr=0.001, momentum=0.9, weight_decay=0.0005)
-optimizer = dict(type='AdamW', lr=1e-4, betas=(0.9, 0.999), weight_decay=0.01)
+optimizer = dict(type='AdamW', lr=5e-5, betas=(0.9, 0.999), weight_decay=0.01)
 optimizer_config = dict()
 lr_config = dict(
     policy='poly',
@@ -194,10 +249,10 @@ custom_hooks = [
 load_from = 'work_dirs/pcd/4cls/yz_ft_v3/iter_4000.pth'
 # load_from = None
 
-runner = dict(type='IterBasedRunner', max_iters=10000)
+runner = dict(type='IterBasedRunner', max_iters=6000)
 checkpoint_config = dict(by_epoch=False, interval=1000, max_keep_ckpts=1)
-evaluation = dict(interval=5000, metric='mIoU', pre_eval=True, rescale=False)
+evaluation = dict(interval=10000, metric='mIoU', pre_eval=True, rescale=False)
 
-work_dir = 'work_dirs/pcd/4cls/livox_ft_v1'
-# 2025.12.16
-# 使用livox数据微调
+work_dir = 'work_dirs/pcd/4cls/livox_ft_v3'
+# 2025.12.123
+# 使用livox和合成数据微调
