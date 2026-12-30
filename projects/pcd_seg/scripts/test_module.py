@@ -84,19 +84,24 @@ def test_model():
     segmentor = build_segmentor(cfg.model)
     _segmentor_forward_train_test(segmentor)
 
-def test_process_pcd_yz_view():
+def test_process_livox_pcd():
     # pcd_paths = ['/workspace/datasets/project_leser_eye/bohai_data/20250710/0818080125010006_147/bag_20250702_085311/propagated_merged_labeled_pcd/000160.txt']
 
-    with open('projects/pcd_seg/dataset/4cls/4channels/livox_trainv1.txt','r') as f:
+    with open('projects/pcd_seg/dataset/4cls/4channels/livox_trainv1_onlydiaowu.txt','r') as f:
         pcd_paths = f.readlines()
         np.random.shuffle(pcd_paths)
-    from mmseg.utils.pcd_utils import process_pcd_v2, process_pcd_v3
+    from mmseg.utils.pcd_utils import process_livox_pcd, process_synthetic_pcd
     for pcd_path in pcd_paths[:10]:
         pcd_path = pcd_path.strip()
-        img, mask = process_pcd_v3(pcd_path, True, 'yz', label_map_dict = None, ignore_label=4, resolution=224)
+        img, mask = process_livox_pcd(pcd_path, False, 'xy', label_map_dict = None, ignore_label=4, resolution=224)
         
-        
+
+def test_process_synthetic_pcd():
+    pcd_file = '/workspace/3D/Crane_LiDAR_simulation/results/pcd/pcd_box/lidar/scene68_lidar3.txt'
+    from mmseg.utils.pcd_utils import process_synthetic_pcd
+    img, mask = process_synthetic_pcd(pcd_file, False, 'xy', label_map_dict = {3:0, 4:3, 5:0}, ignore_label=4, resolution=224)
 
 if __name__ == "__main__":
     # test_model()
-    test_process_pcd_yz_view()
+    # test_process_livox_pcd()
+    test_process_synthetic_pcd()

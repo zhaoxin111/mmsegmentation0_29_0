@@ -534,32 +534,6 @@ def process_synthetic_pcd(pcd_path,
     lidar2scene_R = np.array(json_data['lidar_R'], dtype=np.float32)
     lidar2scene_t = np.array(json_data['lidar_pos'], dtype=np.float32)
 
-    if is_training:
-        if pseudo_view == 'yz':
-            r_y = 0
-            r_x = np.random.uniform(-45/180*np.pi,
-                                    0/180*np.pi)
-        elif pseudo_view == 'xz':
-            r_x = np.random.uniform(-90/180*np.pi,
-                                    -45/180*np.pi)
-            r_y = 0
-    else:
-        if pseudo_view == 'yz':
-            r_y = 0
-            r_x = -10/180*np.pi
-        elif pseudo_view == 'xz':
-            r_x = -80/180*np.pi
-            r_y = 0
-    if pseudo_view == 'yz':
-        R1 = get_rotation_mat(axis='y', angles=[r_y])
-        R2 = get_rotation_mat(axis='x', angles=[r_x])
-        R = R1@R2
-    elif pseudo_view == 'xz':
-        R = get_rotation_mat(axis='x', angles=[r_x]) @ get_rotation_mat(axis='y', angles=[r_y])
-    elif pseudo_view == 'xy':
-        R = np.eye(3)
-
-
     num_pcd = len(pcd)
     if is_training and np.random.uniform(0, 1) >= 0.5:
         # add noise
@@ -591,6 +565,39 @@ def process_synthetic_pcd(pcd_path,
 
     # 将RDF坐标系下的点云旋转做地面矫正，地面置0
     pcd = correct_pcd_orientation(pcd, lidar2scene_R, lidar2scene_t)
+
+    if is_training:
+        if pseudo_view == 'yz': # 斜视
+            r_y = 0
+            r_x = np.random.uniform(-45/180*np.pi,
+                                    0/180*np.pi)
+        elif pseudo_view == 'xz': # 俯视
+            r_x = np.random.uniform(-90/180*np.pi,
+                                    -45/180*np.pi)
+            r_y = 0
+        elif pseudo_view == 'xy': # 正视
+            r_y = np.random.uniform(-180/180*np.pi,
+                                    180/180*np.pi)
+            r_x = 0
+    else:
+        if pseudo_view == 'yz':
+            r_y = 0
+            r_x = -10/180*np.pi
+        elif pseudo_view == 'xz':
+            r_x = -80/180*np.pi
+            r_y = 0
+        elif pseudo_view == 'xy':
+            r_y = 0
+            r_x = 0
+    
+    if pseudo_view == 'yz':
+        R1 = get_rotation_mat(axis='y', angles=[r_y])
+        R2 = get_rotation_mat(axis='x', angles=[r_x])
+        R = R1@R2
+    elif pseudo_view == 'xz':
+        R = get_rotation_mat(axis='x', angles=[r_x]) @ get_rotation_mat(axis='y', angles=[r_y])
+    elif pseudo_view == 'xy':
+        R = np.eye(3)
 
     # 计算吊臂半径
     diaobi_pts = pcd[pcd[:, 3] == 2]
@@ -695,6 +702,10 @@ def process_livox_pcd(pcd_path,
             r_x = np.random.uniform(-90/180*np.pi,
                                     -45/180*np.pi)
             r_y = 0
+        elif pseudo_view == 'xy':
+            r_y = np.random.uniform(-180/180*np.pi,
+                                    180/180*np.pi)
+            r_x = 0
     else:
         if pseudo_view == 'yz':
             r_y = 0
@@ -702,6 +713,9 @@ def process_livox_pcd(pcd_path,
         elif pseudo_view == 'xz':
             r_x = -80/180*np.pi
             r_y = 0
+        elif pseudo_view == 'xy':
+            r_y = 0
+            r_x = 0
     if pseudo_view == 'yz':
         R1 = get_rotation_mat(axis='y', angles=[r_y])
         R2 = get_rotation_mat(axis='x', angles=[r_x])

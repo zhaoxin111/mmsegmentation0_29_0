@@ -17,10 +17,10 @@ from tqdm import tqdm
 
 def regen_model():
     device = 'cpu'
-    config = 'projects/pcd_seg/configs/hrw18_fcn_2D_ftlivox.py'
-    checkpoint = 'work_dirs/pcd/4cls/livox_ft_v3/iter_6000.pth'
+    config = 'work_dirs/pcd/4cls/livox_ft_v3_viewXY/hrw18_fcn_2D_ftlivox_viewXY.py'
+    checkpoint = 'work_dirs/pcd/4cls/livox_ft_v3_viewXY/iter_6000.pth'
     input_shape = (2, 224, 224, 224)
-    work_dir = 'work_dirs/pcd/4cls/livox_ft_v3/regen_hrw18s_occupancy'
+    work_dir = 'work_dirs/pcd/4cls/livox_ft_v3_viewXY/regen_hrw18s_occupancy'
 
     model = init_segmentor(config, checkpoint, device=device)
     model.forward = model.forward_dummy
@@ -115,10 +115,10 @@ def ptq():
 
 
 def convert_QAT_model():
-    config = 'work_dirs/pcd/4cls/livox_ft_v3_qat/hrw18_fcn_2D_ftlivox_qat.py'
-    checkpoint = 'work_dirs/pcd/4cls/livox_ft_v3_qat/iter_2000.pth'
+    config = 'work_dirs/pcd/4cls/livox_ft_v3_viewXY_qat/hrw18_fcn_2D_ftlivox_viewXY_qat.py'
+    checkpoint = 'work_dirs/pcd/4cls/livox_ft_v3_viewXY_qat/iter_1000.pth'
     input_shape = (1, 224, 224, 224)
-    tflite_path = 'work_dirs/pcd/4cls/livox_ft_v3_qat/qat_int8.tflite'
+    tflite_path = 'work_dirs/pcd/4cls/livox_ft_v3_viewXY_qat/qat_int8.tflite'
 
     model = init_segmentor(config, None, device='cuda')
     quantizer = _prepare_qat_model(

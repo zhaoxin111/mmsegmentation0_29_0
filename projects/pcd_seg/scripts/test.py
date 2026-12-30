@@ -898,7 +898,7 @@ if __name__ == "__main__":
     #           'r') as f:
     #     test_files = [line.strip() for line in f.readlines()]
 
-    work_dir = 'work_dirs/pcd/4cls/livox_ft_v3'
+    work_dir = 'work_dirs/pcd/4cls/livox_ft_v3_viewXY/'
     device = 'cuda:0'
     resolution = 224
     infer_mode = 'mmseg'
@@ -907,7 +907,7 @@ if __name__ == "__main__":
     is_livox = False
     save_folder = f'{work_dir}/results/{infer_mode}/new_1bag'
 
-    config = f'{work_dir}/hrw18_fcn_2D_ftlivox.py'
+    config = f'{work_dir}/hrw18_fcn_2D_ftlivox_viewXY.py'
     # if not infer_mode.endswith('QAT'):
     #     config = f'{work_dir}/hrw18_fcn_occupancy.py'
     # else:

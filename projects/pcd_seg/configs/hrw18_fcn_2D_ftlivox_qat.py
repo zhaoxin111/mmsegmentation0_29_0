@@ -18,7 +18,7 @@ rotation_axis = ''
 
 img_norm_cfg = dict(mean=[0] * in_channels, std=[1] * in_channels, to_rgb=True)
 
-fp32_model = 'work_dirs/pcd/4cls/livox_ft_v3/regen_hrw18s_occupancy/encoderdecoder_occupancy_q.pth'
+fp32_model = 'work_dirs/pcd/4cls/livox_ft_v3_viewXY/regen_hrw18s_occupancy/encoderdecoder_occupancy_q.pth'
 
 model = dict(
     type='EncoderDecoder_occupancy',

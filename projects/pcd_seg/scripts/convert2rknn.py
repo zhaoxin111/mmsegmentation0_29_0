@@ -83,9 +83,9 @@ def tflite2rknn(TFLITE_MODEL,RKNN_MODEL,input_shape):
     np.save('output_data.npy', output)
 
 if __name__=='__main__':
-    ONNX_MODEL = 'projects/pcd_seg/results/p3dunet.onnx'
-    RKNN_MODEL = 'work_dirs/pcd/4cls/yz_ft_v3_qat/yz_ft_v3_int8_20250813.rknn'
-    TFLITE_MODEL = 'work_dirs/pcd/4cls/yz_ft_v3_qat/yz_ft_v3_int8_20250813.tflite'
+    # ONNX_MODEL = 'projects/pcd_seg/results/p3dunet.onnx'
+    RKNN_MODEL = 'work_dirs/pcd/4cls/livox_ft_v3_viewXY_qat/qat_int8.rknn'
+    TFLITE_MODEL = 'work_dirs/pcd/4cls/livox_ft_v3_viewXY_qat/qat_int8.tflite'
     DATASET = 'projects/pcd_seg/results/calibration.txt'
     voxel_size = 224
     input_shape = [1,voxel_size, voxel_size, voxel_size]
